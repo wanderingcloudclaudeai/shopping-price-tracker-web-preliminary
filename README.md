@@ -1,9 +1,9 @@
-<!-- FILE START: 2026-12-08T02:30:00Z -->
+<!-- FILE START: 2026-12-08T02:55:00Z -->
 # Shopping Price Tracker (web, preliminary)
 
-Version 1.0.0 · single-file HTML app, no libraries, no server.
+Version 1.0.1 · single-file HTML app (`shopping_price_checker.html`), no libraries, no server.
 
-Open `index.html` in Chrome or Edge (desktop or Android) for the full feature set, or host it with GitHub Pages.
+Open `shopping_price_checker.html` (`index.html` just redirects to it) in Chrome or Edge (desktop or Android) for the full feature set, or host it with GitHub Pages.
 
 ## Screens
 | Menu | What it does | Brief item |
@@ -27,12 +27,16 @@ Open `index.html` in Chrome or Edge (desktop or Android) for the full feature se
 - **OneDrive**: register an app in Microsoft Entra, add a **Single-page application** platform with the redirect URI shown in Settings, allow personal and work accounts, and paste the client ID in Settings. Uses `Files.ReadWrite`.
 - Both need the page served over https (not `file://`). The **Share…** button works without setup on phones.
 
+## Versioned copies
+`releases/shopping_price_checker_vX.Y.Z_YYYY-MM-DDTHHMMSSZ.html` (UTC, Windows-safe).
+
 ## Known limits
 - Barcode reading from a photo needs the browser's BarcodeDetector (Chrome on Android, ChromeOS, macOS). Elsewhere, type the number.
 - Photos are shrunk to 800 px JPEG to keep the CSV small.
 - Cloud backup code has not been tried against live Google/Microsoft accounts yet, because it needs your client IDs.
 
 ## Version history
+- 1.0.1 (2026-12-08T02:55:00Z) Renamed to shopping_price_checker.html (brief 3.7); assumptions shown in Settings > About; proposals in docs/.
 - 1.0.0 (2026-12-08T02:30:00Z) First build from the project brief.
 
-<!-- FILE END: 2026-12-08T02:30:00Z -->
+<!-- FILE END: 2026-12-08T02:55:00Z -->
