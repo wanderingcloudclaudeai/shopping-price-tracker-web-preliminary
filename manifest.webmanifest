@@ -1,0 +1,13 @@
+{
+  "name": "Shopping Price Tracker",
+  "short_name": "Price Tracker",
+  "description": "Track shopping prices, compare stores and see price history. v1.0.2 (2026-12-08T11:25:00Z)",
+  "start_url": "shopping_price_checker.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#1f6feb",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
