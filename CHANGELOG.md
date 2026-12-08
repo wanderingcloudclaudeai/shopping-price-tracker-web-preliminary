@@ -1,6 +1,9 @@
-<!-- FILE START: 2026-12-08T11:25:00Z -->
+<!-- FILE START: 2026-12-08T11:45:00Z -->
 # Changelog
 All times are UTC (ISO 8601). Brief = "Shopping-Price-Tracker-ProjectSpecifications-Brief-[AlwaysUpdated]".
+
+## Workflow fix — 2026-12-08T11:45:00Z
+- GitHub Actions: replaced `actions/checkout` with `git clone`, because this repository uses SHA-256 commit IDs, which `actions/checkout` cannot fetch. The app itself is unchanged.
 
 ## 1.0.2 — 2026-12-08T11:25:00Z (brief v1.0.2)
 ### Added
@@ -34,4 +37,4 @@ All times are UTC (ISO 8601). Brief = "Shopping-Price-Tracker-ProjectSpecificati
 
 ## 1.0.0 — 2026-12-08T02:30:00Z
 - First build: add/edit, records, price history graph, store comparison, period comparisons, CSV/XML data file, ZIP export/import with merge, Google Drive / OneDrive backup.
-<!-- FILE END: 2026-12-08T11:25:00Z -->
+<!-- FILE END: 2026-12-08T11:45:00Z -->
