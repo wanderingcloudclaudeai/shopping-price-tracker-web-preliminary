@@ -1,9 +1,11 @@
 # ============================================================================
-# FILE START: 2026-12-08T11:25:00Z
+# FILE START: 2026-12-08T11:45:00Z
 # test-and-pages.yml — run the browser tests on every push / pull request
 # (brief 4.6) and publish the app to GitHub Pages from main (brief 4.8).
-# Version 1.0.2
+# Version 1.0.3
 # VERSION HISTORY
+# - 1.0.3 (2026-12-08T11:45:00Z) Replace actions/checkout with git clone: this
+#         repository uses SHA-256 commit IDs, which actions/checkout cannot fetch.
 # - 1.0.2 (2026-12-08T11:25:00Z) First version.
 # One-time setup: repository Settings > Pages > Source = "GitHub Actions".
 # ============================================================================
@@ -28,7 +30,15 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # git clone detects the SHA-256 object format; actions/checkout does not
+      - name: Check out (SHA-256 repository)
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          git clone --depth 1 --branch "$REF" "https://x-access-token:${TOKEN}@github.com/${REPO}.git" .
+          git log -1 --oneline
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -48,7 +58,15 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      # git clone detects the SHA-256 object format; actions/checkout does not
+      - name: Check out (SHA-256 repository)
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          git clone --depth 1 --branch "$REF" "https://x-access-token:${TOKEN}@github.com/${REPO}.git" .
+          git log -1 --oneline
       - name: Collect site files
         run: |
           mkdir _site
@@ -60,5 +78,5 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 # ============================================================================
-# FILE END: 2026-12-08T11:25:00Z
+# FILE END: 2026-12-08T11:45:00Z
 # ============================================================================
