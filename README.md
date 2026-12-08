@@ -1,38 +1,67 @@
-<!-- FILE START: 2026-12-08T02:30:00Z -->
+<!-- FILE START: 2026-12-08T11:25:00Z -->
 # Shopping Price Tracker (web, preliminary)
 
-Version 1.0.0 · single-file HTML app, no libraries, no server.
+Version 1.0.2 · single-file HTML app (`shopping_price_checker.html`), no libraries, no server.
 
-Open `index.html` in Chrome or Edge (desktop or Android) for the full feature set, or host it with GitHub Pages.
+Open `shopping_price_checker.html` (`index.html` just redirects to it) in Chrome or Edge, on desktop or Android, for the full feature set. Once GitHub Pages is on, the app is at `https://wanderingcloudclaudeai.github.io/shopping-price-tracker-web-preliminary/` and can be installed from the browser menu.
 
 ## Screens
-| Menu | What it does | Brief item |
+| Menu | What it does | Brief |
 |---|---|---|
-| ➕ Add / Edit | Enter a product price with photo, barcode scan, store geotag; cost per unit is worked out for you | 1.2, 1.3 |
-| 📋 Records | Search, edit, delete, "fill in" filter for blank fields, bulk fill-in | 1.4 |
-| 📈 Price History | Graph and table with date range and "last N points"; day/week/month/year/5-year comparison | 2.1, 2.2, 2.4 |
-| 🏪 Compare | Same product across stores: graph and summary table | 2.3 |
-| 💾 Data & Backup | Link a CSV file on the device, CSV/XML download, ZIP export/import with merge, cloud backup | 3.1–3.6 |
-| ⚙️ Settings | Email → user ID, currency, cloud client IDs | 1.3, 3.3 |
+| ➕ Add | One price: photos, live barcode scan, geotag with nearest-store suggestion, category, tags, currency, packs bought, alerts | 1.2, 1.3, 2.6, 2.7, 3.8, 3.9 |
+| 🧾 Receipt | Many items from one shop at once, with a receipt photo | 3.10 |
+| 📋 Records | Search, edit, delete, fill in blanks, bulk fill-in, alerts filter | 1.4 |
+| 📈 History | Graph (date range / last N points), target line, period comparisons, sale tracking | 2.1, 2.2, 2.4, 2.6, 2.10 |
+| 🏪 Compare | One product across stores | 2.3 |
+| 📝 List | Shopping list with the cheapest store per item and store totals | 2.5 |
+| 💵 Spending | Spend by week/month/year, split by store or category | 2.8 |
+| 🧺 Basket | Your own basket price index | 2.9 |
+| 📍 Stores | Store addresses, locations, map, rename | 3.11 |
+| 💾 Data | Linked data file, CSV/XML, ZIP export/import/merge, cloud backup and restore, snapshots, undo | 3.1–3.6, 3.13, 3.14 |
+| ⚙️ Settings | Email → user ID, currency, alert %, cloud IDs, install | 1.3, 3.3, 3.12 |
 
 ## Rules used
-- **Cost per unit** = (sale price if given, otherwise price) ÷ quantity. Example: 21.99 ÷ 400 = 0.054975.
-- **User ID** = SHA-256 of (device UUID + ":" + lower-case email), first 128 bits written as a UUID.
-- **Live data file**: in Chrome/Edge you can create or open a `.csv` (or `.xml`) file; every save writes it and it is reloaded when the app opens. Other browsers keep the data in the browser (IndexedDB); use Load CSV/XML and Download CSV there.
-- **Export name**: `ShoppingPriceTracker_Export_YYYY-MM-DDTHH-MM-SSZ.zip` (UTC, no colons, so it is valid on Windows). Holds `data.csv`, `data.xml`, `manifest.json`.
-- **Import**: ZIP, CSV or XML. You choose **Merge** or **Overwrite**. Merge treats the same id, or the same product + unit + store + date + price, as one record; your blank fields are filled from the import; a tick box makes imported values win when both differ.
+- **Cost per unit** (record field) = (sale price if given, otherwise price) ÷ quantity. For example, 21.99 ÷ 400 = 0.054975.
+- **Standard cost** (graphs and comparisons): grams, kilograms, ounces and pounds → per 100 g; millilitres, litres and fluid ounces → per 100 ml; any other unit stays per unit as entered.
+- **Grouping**: by product name + unit type, so sheets and rolls are never mixed, but 500 g and 1 kg are.
+- **Alerts**: compared with the same product's average over the previous 90 days; the threshold is set in Settings (default 10%).
+- **User ID** = SHA-256 of (device UUID + ":" + email in lower case), with the first 128 bits written as a UUID.
+- **Live data file**: in Chrome or Edge you can create or open a `.csv` or `.xml` file. Every save writes to it, and it is reloaded when the app opens. Lists, targets, basket, store details and receipt photos are kept in the browser and in ZIP exports (`meta.json`).
+- **Export name**: `ShoppingPriceTracker_Export_YYYY-MM-DDTHH-MM-SSZ.zip` (UTC, valid on Windows). It contains `data.csv`, `data.xml`, `meta.json` and `manifest.json` (`schema_version` 2).
+- **Import**: ZIP, CSV or XML; you choose **Merge** or **Overwrite**. Merge fills your blank fields, and Undo is offered afterwards. Columns the app doesn't know are kept.
+
+## Tests (brief 4.6)
+```bash
+npm install
+```
+```bash
+npx playwright install chromium
+```
+```bash
+npm test
+```
+GitHub Actions runs the same tests on every push and pull request (`.github/workflows/test-and-pages.yml`).
+
+## GitHub Pages (brief 4.8)
+One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**. After that, every merge to `main` that passes the tests is published.
 
 ## Cloud backup setup
-- **Google Drive**: create an OAuth client ID (type "Web application") in Google Cloud Console, enable the Drive API, add your page's origin (for example `https://<user>.github.io`) as an authorised JavaScript origin, and paste the client ID in Settings. Uses the `drive.file` scope.
-- **OneDrive**: register an app in Microsoft Entra, add a **Single-page application** platform with the redirect URI shown in Settings, allow personal and work accounts, and paste the client ID in Settings. Uses `Files.ReadWrite`.
-- Both need the page served over https (not `file://`). The **Share…** button works without setup on phones.
+- **Google Drive**: create an OAuth client ID (type "Web application") in Google Cloud Console and enable the Drive API. Add the Pages origin `https://wanderingcloudclaudeai.github.io` as an authorised JavaScript origin, then paste the client ID in Settings. The app uses the `drive.file` scope, so it only sees backups it made.
+- **OneDrive**: register an app in Microsoft Entra and add a **Single-page application** platform with the redirect URI shown in Settings. Allow personal and work accounts, then paste the client ID in Settings. The app uses `Files.ReadWrite`.
+- Both need the page served over https. The **Share…** button works without setup on phones.
 
 ## Known limits
-- Barcode reading from a photo needs the browser's BarcodeDetector (Chrome on Android, ChromeOS, macOS). Elsewhere, type the number.
-- Photos are shrunk to 800 px JPEG to keep the CSV small.
-- Cloud backup code has not been tried against live Google/Microsoft accounts yet, because it needs your client IDs.
+- Live and photo barcode reading need the browser's BarcodeDetector (Chrome on Android, ChromeOS, macOS). In other browsers, type the number.
+- Cloud backup and restore haven't been tried against live Google or Microsoft accounts, because they need your client IDs.
+- The map uses OpenStreetMap and needs a connection.
 
-## Version history
-- 1.0.0 (2026-12-08T02:30:00Z) First build from the project brief.
+## Files
+- `shopping_price_checker.html`: the app
+- `index.html`: redirects to the app
+- `manifest.webmanifest`, `sw.js`, `icon.svg`: install and offline support
+- `releases/`: versioned copies, `shopping_price_checker_vX.Y.Z_YYYY-MM-DDTHHMMSSZ.html`
+- `docs/`: build notes with the full code, and the proposals for the brief
+- `tests/e2e.test.js`: browser tests
+- `CHANGELOG.md`: version history
 
-<!-- FILE END: 2026-12-08T02:30:00Z -->
+<!-- FILE END: 2026-12-08T11:25:00Z -->

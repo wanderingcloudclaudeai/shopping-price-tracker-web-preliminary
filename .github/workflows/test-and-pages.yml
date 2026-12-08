@@ -1,0 +1,64 @@
+# ============================================================================
+# FILE START: 2026-12-08T11:25:00Z
+# test-and-pages.yml — run the browser tests on every push / pull request
+# (brief 4.6) and publish the app to GitHub Pages from main (brief 4.8).
+# Version 1.0.2
+# VERSION HISTORY
+# - 1.0.2 (2026-12-08T11:25:00Z) First version.
+# One-time setup: repository Settings > Pages > Source = "GitHub Actions".
+# ============================================================================
+name: Test and publish
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Run browser tests
+        run: npm test
+
+  deploy:
+    # Only publish from main, and only after the tests pass
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect site files
+        run: |
+          mkdir _site
+          cp shopping_price_checker.html index.html manifest.webmanifest sw.js icon.svg _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
+# ============================================================================
+# FILE END: 2026-12-08T11:25:00Z
+# ============================================================================

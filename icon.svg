@@ -1,0 +1,8 @@
+<!-- FILE START: 2026-12-08T11:25:00Z · Shopping Price Tracker icon v1.0.2 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#1f6feb"/>
+  <path d="M120 150h44l40 190h176l36-130H190" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="225" cy="395" r="26" fill="#fff"/><circle cx="360" cy="395" r="26" fill="#fff"/>
+  <path d="M240 280l40-40 30 30 60-60" fill="none" stroke="#9fe3b0" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<!-- FILE END: 2026-12-08T11:25:00Z -->
