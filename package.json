@@ -1,6 +1,6 @@
 {
   "name": "shopping-price-tracker-web",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Shopping Price Tracker — single-file HTML app (shopping_price_checker.html)",
   "scripts": {

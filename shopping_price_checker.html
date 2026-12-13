@@ -1,13 +1,35 @@
 <!DOCTYPE html>
 <!--
   ============================================================================
-  FILE START: 2026-12-08T11:25:00Z
+  FILE START: 2026-12-13T15:48:00Z
+  Copyright 2026 Naresh Seegobin www.nareshseegobin.com (ClaudeAI assisted created)
   Shopping Price Tracker — single-file HTML web app
   File name: shopping_price_checker.html (brief 3.7)
-  Version: 1.0.2   ·   Data schema version: 2
+  Version: 1.0.3   ·   Data schema version: 3
   Author: WanderingCloudAI (built with Claude Code)
   ============================================================================
   VERSION HISTORY
+  - 1.0.3 (2026-12-13T15:48:00Z) Brief v1.0.3:
+          * 1.3  New record fields: store_address_city_town,
+                 store_address_shipping, store_address_receipt, time (24-hour
+                 receipt time), bundle_price, bundle_qty, photo file names
+          * 1.3  Paste a Google Maps link to fill store latitude/longitude
+          * 3.15 Currency list by ISO code with symbol (TTD $ and USD $ are
+                 told apart by the code); old "$" records read as the default
+          * 3.17 Duplicate any record (form menu and Records list), keeping
+                 the store, so it can be edited for another purchase date
+          * 3.18 One "New / Clear / Duplicate" button with a small menu
+          * 3.19 Tooltips on every field, button and spinner (mouse hover,
+                 and long-press on touch screens)
+          * 3.20 Image toggle: embedded Base64 <-> JPEG file, keeping the file
+                 name so the JPEG is saved under its original name
+          * 3.21 Category list from the brief (17 categories)
+          * 3.22 Bundle deals: bundle price and bundle quantity, with a
+                 "$ off" / "% off" helper
+          * 3.23 Sale price = bundle_price / bundle_qty, worked out automatically
+          * 3.24 Price history colours: sale and bundle points, plus a dashed
+                 shelf-price line to compare against
+          * 6.1–6.3 Copyright label in every file and at the foot of the page
   - 1.0.2 (2026-12-08T11:25:00Z) Brief v1.0.2:
           * 2.5  Shopping List screen: cheapest store per item, store totals,
                  split-basket total, tick-off
@@ -108,6 +130,20 @@
   #toast button { background:none; border:1px solid var(--bg); color:var(--bg); border-radius:6px; padding:6px 10px; min-height:36px; cursor:pointer; font:inherit; }
   .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
   iframe.map { width:100%; height:320px; border:1px solid var(--line); border-radius:8px; }
+  /* ---------- 1.0.3: New / Clear / Duplicate menu (3.18) ---------- */
+  .menuwrap { position:relative; display:inline-block; }
+  .popmenu { position:absolute; z-index:8; left:0; top:calc(100% + 4px); min-width:250px; max-width:calc(100vw - 24px); background:var(--card); border:1px solid var(--line); border-radius:9px; box-shadow:0 6px 22px rgba(0,0,0,.18); padding:4px; }
+  .popmenu .menuitem { display:block; width:100%; min-height:44px; text-align:left; border:0; background:none; color:var(--ink); padding:8px 12px; border-radius:6px; font:inherit; cursor:pointer; }
+  .popmenu .menuitem:hover, .popmenu .menuitem:focus-visible { background:var(--bg); }
+  /* ---------- 1.0.3: touch tooltip bubble (3.19) ---------- */
+  #tip { position:fixed; left:0; top:0; z-index:30; max-width:min(320px, 90vw); background:var(--ink); color:var(--bg); font-size:13px; padding:6px 9px; border-radius:7px; pointer-events:none; opacity:0; transition:opacity .15s; }
+  #tip.show { opacity:.96; }
+  /* ---------- 1.0.3: photo file name, bundle box, copyright footer ---------- */
+  .fname { font-size:11px; color:var(--muted); max-width:170px; overflow-wrap:anywhere; margin-top:3px; }
+  fieldset.bundle { border:1px dashed var(--line); border-radius:8px; margin:12px 0 0; padding:8px 12px 12px; min-width:0; }
+  fieldset.bundle legend { font-size:12px; color:var(--muted); padding:0 4px; }
+  footer#copyright { max-width:1000px; margin:0 auto; padding:10px 14px 70px; font-size:12px; color:var(--muted); text-align:center; overflow-wrap:anywhere; }
+  footer#copyright a { color:var(--muted); }
 </style>
 </head>
 <body>
@@ -149,10 +185,14 @@
       <div><label>Category</label><input name="category" list="dlCategories"></div>
       <div><label>Tags (comma separated)</label><input name="tags"></div>
       <div><label>Store name *</label><input name="store_name" list="dlStores" required placeholder="Xtra Foods Chaguanas"></div>
+      <div><label>Store city / town</label><input name="store_address_city_town" list="dlTowns" placeholder="Chaguanas"></div>
+      <div><label>Store shipping address</label><input name="store_address_shipping" placeholder="Street address of the store"></div>
+      <div><label>Store address on receipt</label><input name="store_address_receipt" placeholder="As printed on the receipt"></div>
       <div><label>Date *</label><input name="date" type="date" required></div>
+      <div><label>Time on receipt (24-hour)</label><input name="time" type="time" step="60"></div>
       <div><label>Price *</label><input name="price" type="number" step="0.01" min="0" required></div>
-      <div><label>Sale price</label><input name="sale_price" type="number" step="0.01" min="0"></div>
-      <div><label>Currency</label><input name="currency" list="dlCurrencies" maxlength="6"></div>
+      <div><label>Sale price (auto for bundles)</label><input name="sale_price" type="number" step="0.01" min="0"></div>
+      <div><label>Currency (code and symbol)</label><select name="currency"></select></div>
       <div><label>Quantity (pack size) *</label><input name="quantity" type="number" step="any" min="0" required></div>
       <div><label>Unit *</label><input name="unit" list="dlUnits" required placeholder="sheets"></div>
       <div><label>Packs bought (for spending)</label><input name="qty_bought" type="number" step="any" min="0"></div>
@@ -161,9 +201,22 @@
       <div><label>Barcode value</label><input name="barcode_value" inputmode="numeric"></div>
       <div><label>Store latitude</label><input name="store_lat" type="number" step="any"></div>
       <div><label>Store longitude</label><input name="store_lng" type="number" step="any"></div>
+      <div><label>Google Maps link (fills lat/long)</label><input id="mapsUrl" type="url" inputmode="url" placeholder="Paste a Google Maps link"></div>
       <div><label>User email</label><input name="user_email" type="email"></div>
       <div><label>User ID (auto)</label><input name="user_id" readonly></div>
     </div>
+    <!-- Bundle deal (brief 3.22 / 3.23): sale price = bundle price ÷ bundle quantity -->
+    <fieldset class="bundle">
+      <legend>Bundle deal (e.g. 2 for $39.98, or $5.00 off 2)</legend>
+      <div class="grid">
+        <div><label>Bundle quantity (items in the deal)</label><input name="bundle_qty" type="number" step="1" min="0"></div>
+        <div><label>Bundle price (total for the bundle)</label><input name="bundle_price" type="number" step="0.01" min="0"></div>
+        <div><label>Discount type</label><select id="bundleDiscType"><option value="amount">$ off the bundle</option><option value="percent">% off the bundle</option></select></div>
+        <div><label>Discount (fills bundle price)</label><input id="bundleDisc" type="number" step="any" min="0"></div>
+        <div><label>Bundle saving (auto)</label><input id="bundleSaving" readonly></div>
+      </div>
+    </fieldset>
+    <input type="hidden" name="product_photo_name"><input type="hidden" name="barcode_photo_name">
     <div style="margin-top:10px"><label>Notes</label><textarea name="notes" rows="2"></textarea></div>
     <div id="formAlerts" class="row" style="margin-top:10px" aria-live="polite"></div>
 
@@ -172,27 +225,37 @@
       <div>
         <div class="muted" style="margin-bottom:3px">Product photo</div>
         <img id="imgProduct" class="photo" alt="Product photo">
+        <div class="fname" id="nameProduct"></div>
         <div class="row" style="margin-top:6px">
-          <label class="btn" style="margin:0">📷 Photo<input id="fileProduct" type="file" accept="image/*" capture="environment" hidden></label>
+          <label class="btn" style="margin:0" title="Take or choose a product photo">📷 Photo<input id="fileProduct" type="file" accept="image/*" capture="environment" hidden></label>
           <button type="button" class="btn" data-clear="product_photo" aria-label="Remove product photo">✕</button>
         </div>
+        <button type="button" class="btn" style="margin-top:6px" data-imgtoggle="product_photo">⇄ JPEG</button>
       </div>
       <div>
         <div class="muted" style="margin-bottom:3px">Barcode photo</div>
         <img id="imgBarcode" class="photo" alt="Barcode photo">
+        <div class="fname" id="nameBarcode"></div>
         <div class="row" style="margin-top:6px">
           <button type="button" class="btn" id="btnLiveScan">🎥 Scan</button>
-          <label class="btn" style="margin:0">📷 Photo<input id="fileBarcode" type="file" accept="image/*" capture="environment" hidden></label>
+          <label class="btn" style="margin:0" title="Take or choose a barcode photo; the number is read from it where the browser can">📷 Photo<input id="fileBarcode" type="file" accept="image/*" capture="environment" hidden></label>
           <button type="button" class="btn" data-clear="barcode_photo" aria-label="Remove barcode photo">✕</button>
         </div>
+        <button type="button" class="btn" style="margin-top:6px" data-imgtoggle="barcode_photo">⇄ JPEG</button>
       </div>
     </div>
 
     <div class="row" style="margin-top:14px">
       <button class="btn primary" type="submit" id="btnSave">💾 Save</button>
       <button class="btn" type="button" id="btnGeo">📍 Geotag store</button>
-      <button class="btn" type="button" id="btnNew">New / clear</button>
-      <button class="btn" type="button" id="btnDup" hidden>⧉ New price for this product</button>
+      <div class="menuwrap">
+        <button class="btn" type="button" id="btnNCD" aria-haspopup="menu" aria-expanded="false" aria-controls="ncdMenu">➕ New / Clear / Duplicate ▾</button>
+        <div id="ncdMenu" class="popmenu" role="menu" hidden>
+          <button type="button" class="menuitem" role="menuitem" id="btnNew">➕ New entry (keeps store, date and time)</button>
+          <button type="button" class="menuitem" role="menuitem" id="btnClear">✕ Clear all fields</button>
+          <button type="button" class="menuitem" role="menuitem" id="btnDup">⧉ Duplicate this entry (same store, edit and save)</button>
+        </div>
+      </div>
       <button class="btn danger" type="button" id="btnDelete" hidden>🗑 Delete</button>
     </div>
     <p class="muted">Fields marked * are required. Blanks (e.g. brand) can be filled in later from Records.</p>
@@ -207,14 +270,20 @@
     <div class="grid">
       <div><label>Store name *</label><input id="rcStore" list="dlStores"></div>
       <div><label>Date *</label><input id="rcDate" type="date"></div>
-      <div><label>Currency</label><input id="rcCurrency" list="dlCurrencies" maxlength="6"></div>
+      <div><label>Time on receipt (24-hour)</label><input id="rcTime" type="time" step="60"></div>
+      <div><label>Currency (code and symbol)</label><select id="rcCurrency"></select></div>
+      <div><label>Store city / town</label><input id="rcTown" list="dlTowns"></div>
+      <div><label>Store shipping address</label><input id="rcShip"></div>
+      <div><label>Store address on receipt</label><input id="rcAddr"></div>
       <div><label>Store latitude</label><input id="rcLat" type="number" step="any"></div>
       <div><label>Store longitude</label><input id="rcLng" type="number" step="any"></div>
+      <div><label>Google Maps link (fills lat/long)</label><input id="rcMapsUrl" type="url" inputmode="url" placeholder="Paste a Google Maps link"></div>
     </div>
     <div class="row" style="margin-top:10px; align-items:flex-start">
-      <div><div class="muted" style="margin-bottom:3px">Receipt photo</div><img id="imgReceipt" class="photo" alt="Receipt photo"></div>
+      <div><div class="muted" style="margin-bottom:3px">Receipt photo</div><img id="imgReceipt" class="photo" alt="Receipt photo"><div class="fname" id="nameReceipt"></div></div>
       <div class="row">
-        <label class="btn" style="margin:0">📷 Receipt photo<input id="fileReceipt" type="file" accept="image/*" capture="environment" hidden></label>
+        <label class="btn" style="margin:0" title="Take or choose a photo of the receipt">📷 Receipt photo<input id="fileReceipt" type="file" accept="image/*" capture="environment" hidden></label>
+        <button type="button" class="btn" data-imgtoggle="receipt_photo">⇄ JPEG</button>
         <button class="btn" id="rcGeo" type="button">📍 Geotag store</button>
       </div>
     </div>
@@ -254,6 +323,7 @@
       <div><label>Product</label><select id="bulkProduct"></select></div>
       <div><label>Field</label><select id="bulkField">
         <option>brand</option><option>category</option><option>tags</option><option>barcode_value</option><option>unit</option><option>currency</option><option>user_email</option>
+        <option>store_address_city_town</option><option>store_address_shipping</option><option>store_address_receipt</option>
       </select></div>
       <div><label>Value</label><input id="bulkValue"></div>
     </div>
@@ -426,7 +496,7 @@
       <div><label>Email</label><input id="sEmail" type="email" placeholder="you@example.com"></div>
       <div><label>Device UUID</label><input id="sDevice" readonly></div>
       <div><label>User ID = SHA-256(device UUID + email), UUID-formatted</label><input id="sUserId" readonly></div>
-      <div><label>Default currency</label><input id="sCurrency" maxlength="6" list="dlCurrencies"></div>
+      <div><label>Default currency (code and symbol)</label><select id="sCurrency"></select></div>
       <div><label>Price alert threshold (%)</label><input id="sAlertPct" type="number" min="1" max="90"></div>
     </div>
   </div>
@@ -449,6 +519,8 @@
       <li>Prices are grouped by product name plus unit type, so per-sheet and per-roll prices are not mixed (5.2). Grams/kilograms/ounces/pounds count as one type, shown per 100 g; millilitres/litres/fluid ounces as one type, shown per 100 ml.</li>
       <li>Month = 30 days, Year = 365 days, 5 years = 1,826 days, counted back from the chosen end date or today (5.3).</li>
       <li>Price alerts compare a new price with the average of the previous 90 days for the same product.</li>
+      <li>Bundle deals: sale price = bundle price ÷ bundle quantity, worked out automatically (3.22, 3.23). The price history shows sale points and bundle points in their own colours, with a dashed shelf-price line (3.24).</li>
+      <li>Currencies are stored by ISO code (TTD, USD …). TTD and USD both use "$", so the code is shown with the amount (3.15). Records from 1.0.2 saved as "$" are read as your default currency.</li>
     </ul>
   </div>
 </section>
@@ -456,7 +528,9 @@
 
 <!-- Pickers shared by inputs -->
 <datalist id="dlProducts"></datalist><datalist id="dlBrands"></datalist><datalist id="dlStores"></datalist>
-<datalist id="dlUnits"></datalist><datalist id="dlCategories"></datalist><datalist id="dlCurrencies"></datalist>
+<datalist id="dlUnits"></datalist><datalist id="dlCategories"></datalist><datalist id="dlTowns"></datalist>
+<!-- Image toggle (3.20): picks a JPEG to turn back into embedded Base64 -->
+<input id="fileImgToggle" type="file" accept="image/jpeg,.jpg,.jpeg" hidden>
 
 <!-- Import choice dialog (brief 3.5.1) -->
 <dialog id="importDialog" aria-labelledby="impTitle">
@@ -488,23 +562,49 @@
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"><span></span></div>
+<div id="tip" role="tooltip" aria-hidden="true"></div>
+
+<!-- Copyright label at the bottom of every page (brief 6.1 / 6.3) -->
+<footer id="copyright"><span id="copyrightText">Copyright 2026 Naresh Seegobin</span> <a href="https://www.nareshseegobin.com" target="_blank" rel="noopener">www.nareshseegobin.com</a> <span>(ClaudeAI assisted created)</span> · v<span id="footVersion"></span></footer>
 
 <script>
 // ============================================================================
 // Shopping Price Tracker — application script
-// Version 1.0.2 — 2026-12-08T11:25:00Z (see version history at top of file)
+// Version 1.0.3 — 2026-12-13T15:48:00Z (see version history at top of file)
+// Copyright 2026 Naresh Seegobin www.nareshseegobin.com (ClaudeAI assisted created)
 // ============================================================================
 'use strict';
-const APP_VERSION = '1.0.2';
-const SCHEMA_VERSION = 2;   // brief 4.10 — bump when record fields change
+const APP_VERSION = '1.0.3';
+const SCHEMA_VERSION = 3;   // brief 4.10 — bump when record fields change (3: addresses, time, bundle, photo names)
+// One copyright label used in the page footer and exports (brief 6.1 / 6.3)
+const COPYRIGHT = 'Copyright 2026 Naresh Seegobin www.nareshseegobin.com (ClaudeAI assisted created)';
 
 // ---- Record schema: brief 1.3 fields plus additions ----
+// 1.0.3 adds the store addresses, receipt time, bundle deal and photo file names
+// (brief 1.3, 3.20, 3.22). New fields go at the end so older files still line up.
 const FIELDS = ['id','product','brand','category','tags','product_photo','barcode_value','barcode_photo','store_name',
   'store_lat','store_lng','price','quantity','unit','sale_price','cost_per_unit','currency','qty_bought','date',
-  'user_email','user_id','receipt_id','notes','created_at','updated_at'];
-const NUMERIC = ['store_lat','store_lng','price','quantity','sale_price','cost_per_unit','qty_bought'];
+  'user_email','user_id','receipt_id','notes','created_at','updated_at',
+  'store_address_city_town','store_address_shipping','store_address_receipt','time','bundle_price','bundle_qty',
+  'product_photo_name','barcode_photo_name'];
+const NUMERIC = ['store_lat','store_lng','price','quantity','sale_price','cost_per_unit','qty_bought','bundle_price','bundle_qty'];
 const FILLABLE = ['brand','category','barcode_value','product_photo','store_lat','store_lng','user_email'];
-const DEFAULT_CATEGORIES = ['Household','Dairy','Produce','Meat & Fish','Bakery','Pantry','Beverages','Frozen','Personal Care','Baby','Pet','Other'];
+// Brief 3.21 category list (alphabetical, "Other" kept in its place)
+const DEFAULT_CATEGORIES = ['Baby','Bakery','Beverages','Dairy','Electrical','Frozen','Hardware','Household','Meat & Fish','Other','Pantry',
+  'Personal Care','Pet','Plumbing','Produce','Stationery','Vehicle'];
+// Brief 3.15 currencies: ISO code, symbol and name. Several share "$" (TTD and USD),
+// so amounts are always shown with the code, e.g. "TTD $21.99".
+const CURRENCIES = [
+  ['TTD','$','Trinidad and Tobago dollar'], ['USD','$','US dollar'], ['CAD','$','Canadian dollar'], ['JMD','$','Jamaican dollar'],
+  ['BBD','$','Barbados dollar'], ['XCD','$','East Caribbean dollar'], ['GYD','$','Guyana dollar'], ['BSD','$','Bahamian dollar'],
+  ['BZD','$','Belize dollar'], ['AUD','$','Australian dollar'], ['NZD','$','New Zealand dollar'], ['SRD','$','Surinamese dollar'],
+  ['EUR','€','Euro'], ['GBP','£','Pound sterling'], ['INR','₹','Indian rupee'], ['CNY','¥','Chinese yuan'], ['JPY','¥','Japanese yen'],
+  ['MXN','$','Mexican peso'], ['BRL','R$','Brazilian real'], ['VES','Bs.','Venezuelan bolívar'], ['AWG','ƒ','Aruban florin'],
+  ['ANG','ƒ','Netherlands Antillean guilder'], ['CHF','Fr','Swiss franc'], ['ZAR','R','South African rand'], ['NGN','₦','Nigerian naira']
+].map(([code, symbol, name]) => ({ code, symbol, name }));
+const CUR_BY_CODE = Object.fromEntries(CURRENCIES.map(c => [c.code, c]));
+// Symbols that belong to one currency only can be turned into a code safely
+const CUR_BY_SYMBOL = { '€':'EUR', '£':'GBP', '₹':'INR', 'R$':'BRL', '₦':'NGN', 'TT$':'TTD', 'US$':'USD', 'J$':'JMD', 'EC$':'XCD', 'BDS$':'BBD', 'CA$':'CAD', 'C$':'CAD' };
 let EXTRA = [];            // unknown columns found on import, kept on export (brief 4.10)
 const allFields = () => FIELDS.concat(EXTRA);
 
@@ -516,6 +616,7 @@ let fileHandle = null;
 let pendingImport = null;
 let undoState = null;
 let editingPhotos = { product_photo:'', barcode_photo:'' };
+let editingNames = { product_photo:'', barcode_photo:'' };   // file names for the image toggle (3.20)
 function emptyMeta() { return { list:[], targets:{}, basket:[], stores:{}, receipts:{}, categories:[] }; }
 function normaliseMeta(m) { const e = emptyMeta(); m = m && typeof m === 'object' ? m : {}; for (const k in e) if (m[k] == null || typeof m[k] !== typeof e[k] || Array.isArray(m[k]) !== Array.isArray(e[k])) m[k] = e[k]; return m; }
 
@@ -534,8 +635,29 @@ function toast(msg, ms=2800, action) {
   if (action) { const b = document.createElement('button'); b.textContent = action.label; b.onclick = () => { t.classList.remove('show'); action.fn(); }; t.append(b); ms = Math.max(ms, 7000); }
   t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show','action'), ms);
 }
-const curOf = r => (r && r.currency) || settings.currency || '$';
-function money(v, cur) { if (v == null || isNaN(v)) return ''; cur = cur || settings.currency || '$'; return (cur.length > 1 ? cur + ' ' : cur) + (+v).toFixed(2); }
+// ---- Currencies (3.15) ----
+// defaultCur(): the default code from Settings; a 1.0.2 default of "$" reads as TTD
+function defaultCur() { const c = String(settings.currency || '').trim().toUpperCase(); return !c || c === '$' ? 'TTD' : (CUR_BY_SYMBOL[c] || c); }
+// normCur(): turns what was saved ("$", "ttd", "€", "TTD") into a code; unknown codes are kept
+function normCur(c) {
+  c = String(c ?? '').trim(); if (!c) return '';
+  const u = c.toUpperCase(); if (CUR_BY_CODE[u]) return u;
+  if (c === '$') return defaultCur();
+  return CUR_BY_SYMBOL[c] || CUR_BY_SYMBOL[u] || u.slice(0, 6);
+}
+const curOf = r => normCur(r && r.currency) || defaultCur();
+const curLabel = code => { const c = CUR_BY_CODE[code]; return c ? `${c.code} (${c.symbol}) ${c.name}` : code; };
+// money(): amount with code and symbol, e.g. "TTD $21.99", "EUR €5.00"
+function money(v, cur) { if (v == null || isNaN(v)) return ''; cur = normCur(cur) || defaultCur(); const c = CUR_BY_CODE[cur]; return (c ? c.code + ' ' + c.symbol : cur + ' ') + (+v).toFixed(2); }
+// fillCurrencySelect(): codes from the list plus any found in the records
+function fillCurrencySelect(sel, value) {
+  const codes = [...CURRENCIES.map(c => c.code)]; records.forEach(r => { const k = curOf(r); if (!codes.includes(k)) codes.push(k); });
+  const v = normCur(value) || defaultCur(); if (!codes.includes(v)) codes.push(v);
+  sel.innerHTML = codes.map(k => `<option value="${esc(k)}">${esc(curLabel(k))}</option>`).join(''); sel.value = v;
+}
+// ---- Bundle deals (3.22, 3.23): sale price = bundle price ÷ bundle quantity ----
+function bundleUnitPrice(r) { const bp = num(r.bundle_price), bq = num(r.bundle_qty); return bp != null && bq && bq > 0 ? +(bp / bq).toFixed(4) : null; }
+const isBundle = r => bundleUnitPrice(r) != null;
 function fmtUnit(v) { return v == null || isNaN(v) ? '' : (+v).toPrecision(5).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); }
 const effectivePrice = r => num(r.sale_price) ?? num(r.price);
 function calcCPU(r) { const p = effectivePrice(r), q = num(r.quantity); return (p != null && q) ? +(p / q).toFixed(6) : null; }
@@ -619,6 +741,9 @@ function normalise(r) {
   for (const k of Object.keys(r)) { if (!k) continue; if (!FIELDS.includes(k) && !EXTRA.includes(k)) EXTRA.push(k); }
   allFields().forEach(f => o[f] = r[f] == null ? '' : String(r[f]).trim());
   NUMERIC.forEach(f => { if (o[f] !== '' && isNaN(+o[f])) o[f] = ''; });
+  if (o.currency) o.currency = normCur(o.currency);
+  // Bundle deal wins over a typed sale price (3.23)
+  const bu = bundleUnitPrice(o); if (bu != null) o.sale_price = String(bu);
   if (!o.id) o.id = uuid();
   const cpu = calcCPU(o); o.cost_per_unit = cpu == null ? '' : String(cpu);
   if (!o.created_at) o.created_at = nowISO();
@@ -718,7 +843,7 @@ const alertPct = () => (num(settings.alertPct) || 10) / 100;
 async function showSettings() {
   $('#sEmail').value = settings.email || ''; $('#sDevice').value = deviceUUID();
   $('#sUserId').value = settings.userId || await computeUserId(settings.email);
-  $('#sCurrency').value = settings.currency || '$'; $('#sAlertPct').value = settings.alertPct || 10;
+  fillCurrencySelect($('#sCurrency'), defaultCur()); $('#sAlertPct').value = settings.alertPct || 10;
   $('#sGClient').value = settings.gClient || ''; $('#sGFolder').value = settings.gFolder || '';
   $('#sMsClient').value = settings.msClient || ''; $('#sMsFolder').value = settings.msFolder || 'ShoppingPriceTracker';
   $('#sRedirect').textContent = redirectUri(); $('#appVersion').textContent = APP_VERSION; $('#schemaVersion').textContent = SCHEMA_VERSION;
@@ -726,7 +851,7 @@ async function showSettings() {
 $('#sEmail').addEventListener('input', async e => $('#sUserId').value = await computeUserId(e.target.value));
 $('#btnSaveSettings').onclick = async () => {
   settings.email = $('#sEmail').value.trim(); settings.userId = await computeUserId(settings.email);
-  settings.currency = $('#sCurrency').value.trim() || '$'; settings.alertPct = num($('#sAlertPct').value) || 10;
+  settings.currency = $('#sCurrency').value || 'TTD'; settings.alertPct = num($('#sAlertPct').value) || 10;
   settings.gClient = $('#sGClient').value.trim(); settings.gFolder = $('#sGFolder').value.trim();
   settings.msClient = $('#sMsClient').value.trim(); settings.msFolder = $('#sMsFolder').value.trim() || 'ShoppingPriceTracker';
   localStorage.setItem('spt_settings', JSON.stringify(settings)); toast('Settings saved'); refreshAll();
@@ -763,49 +888,110 @@ function view() {
 // ============================================================================
 const form = $('#entryForm');
 function formRecord() { const o = Object.fromEntries(new FormData(form)); return { ...o, ...editingPhotos }; }
+// Bundle helper (3.22): "$ off" or "% off" fills the bundle price from price × quantity
+function applyBundleDiscount() {
+  const d = num($('#bundleDisc').value), price = num(form.price.value), q = num(form.bundle_qty.value);
+  if (d == null || price == null || !q) return;
+  const full = price * q, total = $('#bundleDiscType').value === 'percent' ? full * (1 - d / 100) : full - d;
+  form.bundle_price.value = Math.max(0, +total.toFixed(2));
+}
+// Bundle sale price (3.23): fills sale price and shows the saving
+function updateBundle() {
+  const r = formRecord(), u = bundleUnitPrice(r), price = num(r.price), q = num(r.bundle_qty);
+  // While a bundle is filled the sale price is worked out; when the bundle is cleared the worked-out value goes too
+  if (u != null) { form.sale_price.value = u; form.sale_price.readOnly = true; form.sale_price.dataset.auto = '1'; }
+  else { if (form.sale_price.dataset.auto) form.sale_price.value = ''; form.sale_price.readOnly = false; delete form.sale_price.dataset.auto; }
+  $('#bundleSaving').value = u != null && price != null ? `${money(price * q - num(r.bundle_price), curOf(r))} off ${q} (${((1 - u / price) * 100).toFixed(1)}%)` : '';
+}
 function updateCPU() {
+  updateBundle();
   const r = formRecord(), v = calcCPU(r), s = stdCost(r);
   form.cost_per_unit.value = v == null ? '' : v;
   $('#stdCostOut').value = s == null ? '' : `${fmtUnit(s)} per ${unitInfo(r.unit).per}`;
   renderFormAlerts();
 }
-['price','sale_price','quantity','unit','date','store_name'].forEach(n => form[n].addEventListener('input', updateCPU));
+['price','sale_price','quantity','unit','date','store_name','bundle_qty','bundle_price'].forEach(n => form[n].addEventListener('input', updateCPU));
+form.currency.addEventListener('change', updateCPU);
+['#bundleDisc','#bundleDiscType'].forEach(s => $(s).addEventListener('input', () => { applyBundleDiscount(); updateCPU(); }));
+['bundle_qty','price'].forEach(n => form[n].addEventListener('input', () => { if ($('#bundleDisc').value) { applyBundleDiscount(); updateCPU(); } }));
+// Google Maps link → latitude/longitude (brief 1.3)
+$('#mapsUrl').addEventListener('change', e => fillFromMaps(e.target.value, form.store_lat, form.store_lng));
 form.product.addEventListener('change', () => { autofillFromProduct(); renderQuickHistory(); });
 form.unit.addEventListener('change', renderQuickHistory);
 form.store_name.addEventListener('change', () => {
   if (!form.store_lat.value) { const loc = storeLocation(form.store_name.value.trim()); if (loc) { form.store_lat.value = loc.lat; form.store_lng.value = loc.lng; } }
+  fillStoreAddress(form.store_name.value, { store_address_city_town: form.store_address_city_town, store_address_shipping: form.store_address_shipping, store_address_receipt: form.store_address_receipt });
 });
+// Store addresses: copied from the latest record of the same store when blank (1.3)
+function fillStoreAddress(store, inputs) {
+  store = (store || '').trim().toLowerCase(); if (!store) return;
+  const r = [...records].sort((a,b) => (a.date+a.updated_at).localeCompare(b.date+b.updated_at)).reverse().find(x => x.store_name.toLowerCase() === store);
+  if (r) Object.entries(inputs).forEach(([f, el]) => { if (!el.value && r[f]) el.value = r[f]; });
+}
+// parseMapsUrl(): reads latitude and longitude from a Google Maps link (or "lat, lng")
+// !3d..!4d.. is the place itself, so it wins over @lat,lng (the map's centre)
+function parseMapsUrl(u) {
+  u = String(u || '').trim(); if (!u) return null;
+  try { u = decodeURIComponent(u); } catch {}
+  const pats = [/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/, /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,
+    /[?&](?:q|query|ll|center|destination|sll)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/, /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/];
+  for (const re of pats) { const m = u.match(re); if (m) { const la = +m[1], ln = +m[2]; if (Math.abs(la) <= 90 && Math.abs(ln) <= 180) return { lat: +la.toFixed(6), lng: +ln.toFixed(6) }; } }
+  return null;
+}
+function fillFromMaps(u, latEl, lngEl) {
+  if (!u.trim()) return;
+  const g = parseMapsUrl(u);
+  if (g) { latEl.value = g.lat; lngEl.value = g.lng; toast(`Location set: ${g.lat}, ${g.lng}`); }
+  else if (/goo\.gl|maps\.app/.test(u)) toast('Short links hide the location. Open the link, then copy the full address from the browser bar.', 5000);
+  else toast('No latitude/longitude found in that link');
+}
 function latestRecordFor(name) { name = (name || '').trim().toLowerCase(); return [...records].sort((a,b) => (a.date+a.updated_at).localeCompare(b.date+b.updated_at)).reverse().find(x => x.product.toLowerCase() === name); }
 function autofillFromProduct() {
   if (form.id.value) return; const r = latestRecordFor(form.product.value); if (!r) return;
   ['brand','category','tags','unit','barcode_value','quantity','currency'].forEach(f => { if (!form[f].value && r[f]) form[f].value = r[f]; });
-  if (!editingPhotos.product_photo && r.product_photo) setPhoto('product_photo', r.product_photo);
-  if (!editingPhotos.barcode_photo && r.barcode_photo) setPhoto('barcode_photo', r.barcode_photo);
+  if (!editingPhotos.product_photo && r.product_photo) setPhoto('product_photo', r.product_photo, r.product_photo_name);
+  if (!editingPhotos.barcode_photo && r.barcode_photo) setPhoto('barcode_photo', r.barcode_photo, r.barcode_photo_name);
   updateCPU();
 }
-function setPhoto(field, dataUrl) {
+// setPhoto(): shows a photo and keeps its file name (3.20). name undefined = keep the old name
+function setPhoto(field, dataUrl, name) {
   editingPhotos[field] = dataUrl || '';
+  if (name !== undefined) setPhotoName(field, name);
+  else if (!dataUrl && !editingNames[field]) setPhotoName(field, '');
   const img = field === 'product_photo' ? $('#imgProduct') : $('#imgBarcode');
   if (dataUrl) img.src = dataUrl; else img.removeAttribute('src');
+  updateToggles();
+}
+function setPhotoName(field, name) {
+  editingNames[field] = name || ''; if (form[field + '_name']) form[field + '_name'].value = name || '';
+  const el = field === 'product_photo' ? $('#nameProduct') : $('#nameBarcode'); if (el) el.textContent = name ? '📄 ' + name : '';
 }
 function resetForm(keep) {
-  form.reset(); form.id.value = ''; form.receipt_id.value = ''; setPhoto('product_photo'); setPhoto('barcode_photo');
-  if (keep) Object.entries(keep).forEach(([k,v]) => { if (k in editingPhotos) setPhoto(k, v); else if (form[k]) form[k].value = v; });
+  form.reset(); delete form.sale_price.dataset.auto; form.id.value = ''; form.receipt_id.value = ''; setPhoto('product_photo', '', ''); setPhoto('barcode_photo', '', ''); $('#mapsUrl').value = '';
+  fillCurrencySelect(form.currency, keep?.currency);
+  if (keep) Object.entries(keep).forEach(([k,v]) => { if (k in editingPhotos) setPhoto(k, v, keep[k + '_name'] ?? ''); else if (form[k] && k !== 'currency') form[k].value = v ?? ''; });
   form.date.value = form.date.value || todayISO();
-  form.currency.value = form.currency.value || settings.currency || '$';
   form.user_email.value = form.user_email.value || settings.email || '';
   form.user_id.value = settings.userId || '';
   $('#formTitle').textContent = 'Add product price';
-  $('#btnDelete').hidden = $('#btnDup').hidden = true; $('#btnSave').textContent = '💾 Save';
+  $('#btnDelete').hidden = true; $('#btnSave').textContent = '💾 Save';
   updateCPU(); renderQuickHistory();
 }
 function editRecord(id) {
   const r = records.find(x => x.id === id); if (!r) return;
-  form.reset(); FIELDS.forEach(f => { if (form[f]) form[f].value = r[f]; });
-  setPhoto('product_photo', r.product_photo); setPhoto('barcode_photo', r.barcode_photo);
+  form.reset(); delete form.sale_price.dataset.auto; $('#mapsUrl').value = ''; fillCurrencySelect(form.currency, curOf(r));
+  FIELDS.forEach(f => { if (form[f] && f !== 'currency') form[f].value = r[f]; });
+  setPhoto('product_photo', r.product_photo, r.product_photo_name); setPhoto('barcode_photo', r.barcode_photo, r.barcode_photo_name);
   $('#formTitle').textContent = 'Edit record'; $('#btnSave').textContent = '💾 Save changes';
-  $('#btnDelete').hidden = $('#btnDup').hidden = false;
+  $('#btnDelete').hidden = false;
   show('add'); updateCPU(); renderQuickHistory();
+}
+// duplicateRecord(): a copy of a record for another purchase date at the same store (3.17)
+function duplicateRecord(src) {
+  const keep = {}; FIELDS.forEach(f => { if (!['id','receipt_id','created_at','updated_at','cost_per_unit','time'].includes(f)) keep[f] = src[f]; });
+  keep.date = todayISO(); resetForm(keep); show('add');
+  $('#formTitle').textContent = 'Duplicate: new purchase of ' + (src.product || 'this product');
+  toast('Copied. Change the date, price or anything else, then Save.', 3500);
 }
 form.onsubmit = async e => {
   e.preventDefault();
@@ -818,21 +1004,28 @@ form.onsubmit = async e => {
   const al = alertsFor(rec).map(a => a.text).join(' · ');
   toast((existing ? 'Record updated' : 'Price saved') + (al ? ' — ' + al : ''), al ? 5000 : 2600);
   if (existing) editRecord(rec.id);
-  else resetForm({ store_name: rec.store_name, store_lat: rec.store_lat, store_lng: rec.store_lng, date: rec.date, currency: rec.currency });
+  else resetForm(storeKeep(rec));
 };
-$('#btnNew').onclick = () => resetForm();
-$('#btnDup').onclick = () => {
-  const r = formRecord();
-  resetForm({ product:r.product, brand:r.brand, category:r.category, tags:r.tags, unit:r.unit, quantity:r.quantity, barcode_value:r.barcode_value,
-              currency:r.currency, product_photo:r.product_photo, barcode_photo:r.barcode_photo, date: todayISO() });
-};
+// The fields a "New entry" keeps: same shop trip (store, addresses, location, date, time, currency)
+function storeKeep(r) { const k = {}; ['store_name','store_address_city_town','store_address_shipping','store_address_receipt','store_lat','store_lng','date','time','currency'].forEach(f => k[f] = r[f]); return k; }
+// ---- Combined New / Clear / Duplicate button (3.18) ----
+function ncdMenu(open) {
+  const m = $('#ncdMenu'), b = $('#btnNCD'); open = open ?? m.hidden; m.hidden = !open; b.setAttribute('aria-expanded', String(open));
+  if (open) $('#btnNew').focus();
+}
+$('#btnNCD').onclick = e => { e.stopPropagation(); ncdMenu(); };
+document.addEventListener('click', e => { if (!e.target.closest('.menuwrap')) ncdMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ncdMenu').hidden) { ncdMenu(false); $('#btnNCD').focus(); } });
+$('#btnNew').onclick = () => { ncdMenu(false); resetForm(storeKeep(formRecord())); };
+$('#btnClear').onclick = () => { ncdMenu(false); resetForm(); };
+$('#btnDup').onclick = () => { ncdMenu(false); const r = formRecord(); if (!r.product) return toast('Fill in or open a record first, then duplicate it'); duplicateRecord({ ...r, ...Object.fromEntries(Object.entries(editingNames).map(([k, v]) => [k + '_name', v])) }); };
 $('#btnDelete').onclick = async () => {
   if (!confirm('Delete this record?')) return;
   checkpoint('delete record'); await takeDailySnapshot();
   records = records.filter(r => r.id !== form.id.value); await saveData(); resetForm();
   toast('Record deleted', 7000, { label:'Undo', fn: undo });
 };
-$$('[data-clear]').forEach(b => b.onclick = () => setPhoto(b.dataset.clear, ''));
+$$('[data-clear]').forEach(b => b.onclick = () => setPhoto(b.dataset.clear, '', ''));
 
 // Photos are shrunk to max 800px JPEG so the CSV file stays a manageable size
 function shrinkImage(file, max = 800) {
@@ -844,11 +1037,11 @@ function shrinkImage(file, max = 800) {
     img.onerror = rej; img.src = url;
   });
 }
-$('#fileProduct').onchange = async e => { const f = e.target.files[0]; if (f) setPhoto('product_photo', await shrinkImage(f)); e.target.value = ''; };
+$('#fileProduct').onchange = async e => { const f = e.target.files[0]; if (f) setPhoto('product_photo', await shrinkImage(f), photoName(f, 'product_photo')); e.target.value = ''; };
 // Barcode from a photo (fallback for 3.9)
 $('#fileBarcode').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  setPhoto('barcode_photo', await shrinkImage(f, 1000));
+  setPhoto('barcode_photo', await shrinkImage(f, 1000), photoName(f, 'barcode_photo'));
   if ('BarcodeDetector' in window) {
     try { const codes = await new BarcodeDetector().detect(await createImageBitmap(f));
       if (codes.length) gotBarcode(codes[0].rawValue); else toast('No barcode found in photo — type the number instead');
@@ -874,7 +1067,7 @@ $('#btnLiveScan').onclick = async () => {
       if (v.readyState < 2) return;
       try { const codes = await det.detect(v); if (!codes.length) return;
         const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
-        setPhoto('barcode_photo', c.toDataURL('image/jpeg', 0.7)); stopScan(); gotBarcode(codes[0].rawValue);
+        setPhoto('barcode_photo', c.toDataURL('image/jpeg', 0.7), photoName(null, 'barcode_photo')); stopScan(); gotBarcode(codes[0].rawValue);
       } catch {}
     }, 300);
   } catch (e) { toast('Camera not available: ' + e.message); stopScan(); }
@@ -963,6 +1156,7 @@ function rcAddRow(v = {}) {
 function rcHeader() { $('#rcTable').innerHTML = '<tr>' + RC_COLS.map(c => `<th>${c[1]}</th>`).join('') + '<th></th></tr>'; }
 function rcRows() { return $$('#rcTable tr').slice(1).map(tr => Object.fromEntries($$('input', tr).map(i => [i.dataset.f, i.value.trim()]))); }
 function rcTotal() { $('#rcTotal').textContent = money(rcRows().reduce((s, r) => s + (effectivePrice(r) || 0) * (num(r.qty_bought) ?? 1), 0), $('#rcCurrency').value); }
+$('#rcCurrency').addEventListener('change', rcTotal);
 $('#rcTable').addEventListener('click', e => { if (e.target.closest('[data-rm]')) { e.target.closest('tr').remove(); rcTotal(); } });
 $('#rcTable').addEventListener('input', rcTotal);
 // Fill size/unit/category from the product's latest record
@@ -970,12 +1164,20 @@ $('#rcTable').addEventListener('change', e => {
   if (e.target.dataset.f !== 'product') return; const tr = e.target.closest('tr'), r = latestRecordFor(e.target.value); if (!r) return;
   ['category','quantity','unit'].forEach(f => { const i = $(`[data-f="${f}"]`, tr); if (!i.value && r[f]) i.value = r[f]; });
 });
-function rcReset() { rcHeader(); for (let i = 0; i < 3; i++) rcAddRow(); $('#rcDate').value = todayISO(); $('#rcCurrency').value = settings.currency || '$'; receiptPhoto = ''; $('#imgReceipt').removeAttribute('src'); rcTotal(); }
+let receiptPhotoName = '';
+function setReceiptPhoto(dataUrl, name) {
+  receiptPhoto = dataUrl || ''; receiptPhotoName = name || '';
+  if (receiptPhoto) $('#imgReceipt').src = receiptPhoto; else $('#imgReceipt').removeAttribute('src');
+  $('#nameReceipt').textContent = receiptPhotoName ? '📄 ' + receiptPhotoName : ''; updateToggles();
+}
+function rcReset() { rcHeader(); for (let i = 0; i < 3; i++) rcAddRow(); $('#rcDate').value = todayISO(); $('#rcTime').value = ''; fillCurrencySelect($('#rcCurrency'), defaultCur()); setReceiptPhoto('', ''); rcTotal(); }
 $('#rcAddRow').onclick = () => rcAddRow();
-$('#rcClear').onclick = () => { if (confirm('Clear this receipt?')) { rcReset(); $('#rcStore').value = $('#rcLat').value = $('#rcLng').value = ''; } };
-$('#fileReceipt').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; receiptPhoto = await shrinkImage(f, 1200); $('#imgReceipt').src = receiptPhoto; };
+$('#rcClear').onclick = () => { if (confirm('Clear this receipt?')) { rcReset(); ['#rcStore','#rcLat','#rcLng','#rcTown','#rcShip','#rcAddr','#rcMapsUrl'].forEach(s => $(s).value = ''); } };
+$('#fileReceipt').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; setReceiptPhoto(await shrinkImage(f, 1200), photoName(f, 'receipt_photo')); };
+$('#rcMapsUrl').addEventListener('change', e => fillFromMaps(e.target.value, $('#rcLat'), $('#rcLng')));
 $('#rcGeo').onclick = () => geotag((la, ln) => { $('#rcLat').value = la.toFixed(6); $('#rcLng').value = ln.toFixed(6); suggestStore(la, ln, $('#rcStore')); });
-$('#rcStore').addEventListener('change', () => { if (!$('#rcLat').value) { const l = storeLocation($('#rcStore').value.trim()); if (l) { $('#rcLat').value = l.lat; $('#rcLng').value = l.lng; } } });
+$('#rcStore').addEventListener('change', () => { if (!$('#rcLat').value) { const l = storeLocation($('#rcStore').value.trim()); if (l) { $('#rcLat').value = l.lat; $('#rcLng').value = l.lng; } }
+  fillStoreAddress($('#rcStore').value, { store_address_city_town: $('#rcTown'), store_address_shipping: $('#rcShip'), store_address_receipt: $('#rcAddr') }); });
 $('#rcSave').onclick = async () => {
   const store = $('#rcStore').value.trim(), date = $('#rcDate').value;
   const rows = rcRows().filter(r => r.product);
@@ -983,15 +1185,16 @@ $('#rcSave').onclick = async () => {
   if (!rows.length) return toast('Add at least one item');
   const bad = rows.find(r => num(r.price) == null || !num(r.quantity) || !r.unit);
   if (bad) return toast(`"${bad.product}" needs a price, size and unit`);
-  const id = uuid(), cur = $('#rcCurrency').value.trim() || settings.currency || '$';
+  const id = uuid(), cur = $('#rcCurrency').value || defaultCur();
   await takeDailySnapshot();
   const now = nowISO();
   const newRecs = rows.map(r => { const last = latestRecordFor(r.product) || {};
     return normalise({ ...r, brand: last.brand, barcode_value: last.barcode_value, tags: last.tags, category: r.category || last.category,
-      store_name: store, date, currency: cur, store_lat: $('#rcLat').value, store_lng: $('#rcLng').value, receipt_id: id,
+      store_name: store, date, time: $('#rcTime').value, currency: cur, store_lat: $('#rcLat').value, store_lng: $('#rcLng').value, receipt_id: id,
+      store_address_city_town: $('#rcTown').value.trim(), store_address_shipping: $('#rcShip').value.trim(), store_address_receipt: $('#rcAddr').value.trim(),
       user_email: settings.email || '', user_id: settings.userId || '', created_at: now, updated_at: now }); });
   records.push(...newRecs);
-  meta.receipts[id] = { id, store, date, currency: cur, photo: receiptPhoto, items: newRecs.length,
+  meta.receipts[id] = { id, store, date, time: $('#rcTime').value, currency: cur, photo: receiptPhoto, photo_name: receiptPhotoName, items: newRecs.length,
     total: +newRecs.reduce((s, r) => s + effectivePrice(r) * (num(r.qty_bought) ?? 1), 0).toFixed(2), created_at: now };
   await saveData();
   const alerts = newRecs.flatMap(r => alertsFor(r).map(a => r.product + ': ' + a.text));
@@ -1015,7 +1218,7 @@ function renderRecords() {
   const raw = $('#recSearch').value.trim().toLowerCase(), mode = $('#recFilter').value;
   const rcId = raw.startsWith('receipt:') ? raw.slice(8) : null, q = rcId ? '' : raw;
   const list = view().filter(r => (mode !== 'incomplete' || isIncomplete(r)) && (!rcId || r.receipt_id === rcId) &&
-    (!q || [r.product, r.brand, r.store_name, r.barcode_value, r.notes, r.tags, r.category].some(v => (v||'').toLowerCase().includes(q))))
+    (!q || [r.product, r.brand, r.store_name, r.barcode_value, r.notes, r.tags, r.category, r.store_address_city_town, r.store_address_receipt].some(v => (v||'').toLowerCase().includes(q))))
     .map(r => ({ r, al: alertsFor(r) })).filter(x => mode !== 'alerts' || x.al.length)
     .sort((a,b) => b.r.date.localeCompare(a.r.date) || b.r.updated_at.localeCompare(a.r.updated_at));
   $('#recCount').textContent = `${list.length} of ${records.length} records` + (list.length > 500 ? ' (first 500 shown)' : '');
@@ -1026,13 +1229,16 @@ function renderRecords() {
       <td>${esc(r.product)}<div class="muted">${esc([r.brand, r.category, r.tags].filter(Boolean).join(' · '))}</div>
         ${isIncomplete(r) ? `<span class="pill" title="Missing: ${FILLABLE.filter(f => !r[f]).join(', ')}">fill in</span>` : ''} ${badges(al)}</td>
       <td>${esc(r.store_name)}</td>
-      <td class="num">${money(num(r.price), curOf(r))}${r.sale_price ? `<div class="down">${money(num(r.sale_price), curOf(r))} sale</div>` : ''}${r.qty_bought ? `<div class="muted">× ${esc(r.qty_bought)}</div>` : ''}</td>
+      <td class="num">${money(num(r.price), curOf(r))}${r.sale_price ? `<div class="down">${money(num(r.sale_price), curOf(r))} ${isBundle(r) ? 'bundle' : 'sale'}</div>` : ''}${isBundle(r) ? `<div class="muted">${esc(r.bundle_qty)} for ${money(num(r.bundle_price), curOf(r))}</div>` : ''}${r.qty_bought ? `<div class="muted">× ${esc(r.qty_bought)}</div>` : ''}</td>
       <td class="num">${esc(r.quantity)} ${esc(r.unit)}</td>
       <td class="num">${fmtUnit(stdCost(r))}<div class="muted">per ${esc(unitInfo(r.unit).per)}</div></td>
-      <td><button class="btn small" data-edit="${r.id}">Edit</button></td></tr>`).join('');
+      <td><button class="btn small" data-edit="${r.id}">Edit</button> <button class="btn small" data-dup="${r.id}" title="Duplicate this record for another purchase date at the same store">⧉ Duplicate</button></td></tr>`).join('');
 }
 $('#recSearch').oninput = renderRecords; $('#recFilter').onchange = renderRecords;
-$('#recTable').onclick = e => { const b = e.target.closest('[data-edit]'); if (b) editRecord(b.dataset.edit); };
+$('#recTable').onclick = e => {
+  const b = e.target.closest('[data-edit]'); if (b) return editRecord(b.dataset.edit);
+  const d = e.target.closest('[data-dup]'); if (d) { const r = records.find(x => x.id === d.dataset.dup); if (r) duplicateRecord(r); }
+};
 $('#btnBulk').onclick = async () => {
   const k = $('#bulkProduct').value, f = $('#bulkField').value, v = $('#bulkValue').value.trim();
   if (!k || !v) return toast('Pick a product and type a value');
@@ -1065,17 +1271,19 @@ function refreshPickers() {
   dl('#dlProducts', records.map(r => r.product)); dl('#dlBrands', records.map(r => r.brand));
   dl('#dlStores', storeNames()); dl('#dlUnits', ['sheets','rolls','g','kg','oz','lb','ml','L','fl oz','each','pack', ...records.map(r => r.unit)]);
   dl('#dlCategories', [...DEFAULT_CATEGORIES, ...meta.categories, ...records.map(r => r.category)]);
-  dl('#dlCurrencies', ['$','TTD','USD','EUR','GBP','CAD', ...records.map(r => r.currency)]);
+  dl('#dlTowns', records.map(r => r.store_address_city_town));
+  if (!form.id.value && $('#ncdMenu')) { const v = form.currency.value; fillCurrencySelect(form.currency, v); }
 }
 
 // ============================================================================
 // Charts — dependency-free SVG line and stacked-bar charts
 // ============================================================================
 const PALETTE = ['#1f6feb','#d1495b','#2a9d8f','#e9a23b','#7b5ea7','#3d405b','#43aa8b','#f3722c','#577590','#b5179e'];
+const SALE_COLOR = '#16a34a', BUNDLE_COLOR = '#c2410c';   // 3.24: discounted points in their own colours
 const SVG_TXT = 'font-size="11" fill="currentColor" opacity=".75"';
 function lineChart(el, legendEl, series, yLabel) {
   const pts = series.flatMap(s => s.points);
-  if (!pts.length) { el.innerHTML = '<p class="muted">No data for this selection yet.</p>'; legendEl.innerHTML = ''; return; }
+  if (!pts.length) { el.innerHTML = '<p class="muted">No data for this selection yet.</p>'; legendEl.innerHTML = ''; lineChart.extraLegend = null; return; }
   const W = 860, H = 340, L = 84, R = 16, T = 16, B = 44;
   const xs = pts.map(p => p.t), ys = pts.map(p => p.y);
   let x0 = Math.min(...xs), x1 = Math.max(...xs); if (x0 === x1) { x0 -= 864e5; x1 += 864e5; }
@@ -1090,10 +1298,12 @@ function lineChart(el, legendEl, series, yLabel) {
   series.forEach((s, i) => {
     const c = s.color || PALETTE[i % PALETTE.length], p = s.points.slice().sort((a,b) => a.t - b.t);
     if (p.length > 1) g += `<polyline fill="none" stroke="${c}" stroke-width="2.2" ${s.dash ? 'stroke-dasharray="6 5"' : ''} points="${p.map(q => sx(q.t)+','+sy(q.y)).join(' ')}"/>`;
-    if (!s.noDots) g += p.map(q => `<circle cx="${sx(q.t)}" cy="${sy(q.y)}" r="4" fill="${c}"><title>${esc(s.name)}\n${new Date(q.t).toISOString().slice(0,10)}: ${fmtUnit(q.y)}${q.note ? '\n' + esc(q.note) : ''}</title></circle>`).join('');
+    if (!s.noDots) g += p.map(q => `<circle cx="${sx(q.t)}" cy="${sy(q.y)}" r="${q.color ? 5 : 4}" fill="${q.color || c}"${q.kind ? ` data-kind="${q.kind}"` : ''}><title>${esc(s.name)}\n${new Date(q.t).toISOString().slice(0,10)}: ${fmtUnit(q.y)}${q.note ? '\n' + esc(q.note) : ''}</title></circle>`).join('');
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(yLabel)} chart">${g}</svg>`;
-  legendEl.innerHTML = series.map((s, i) => `<span><i style="background:${s.color || PALETTE[i % PALETTE.length]}"></i>${esc(s.name)}${s.points.length ? ` (${s.points.length})` : ''}</span>`).join('');
+  legendEl.innerHTML = series.map((s, i) => `<span><i style="background:${s.color || PALETTE[i % PALETTE.length]}"></i>${esc(s.name)}${s.points.length ? ` (${s.points.length})` : ''}</span>`).join('') +
+    (lineChart.extraLegend || []).map(([c, n]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join('');
+  lineChart.extraLegend = null;
 }
 function barChart(el, legendEl, labels, stacks, yLabel) { // stacks: [{name, values[]}]
   const totals = labels.map((_, i) => stacks.reduce((s, k) => s + (k.values[i] || 0), 0));
@@ -1134,14 +1344,25 @@ function renderHistory() {
   const list = key ? selectRecords(key, opt) : [];
   const per = key ? unitInfo((list[0] || records.find(r => productKey(r) === key) || {}).unit).per : '';
   $('#hTargetLabel').textContent = `Target standard cost (per ${per || 'unit'})`; $('#hTarget').value = key && meta.targets[key] != null ? meta.targets[key] : '';
+  // Each point is coloured by how it was priced: regular, sale, or bundle deal (3.24)
+  const kindOf = r => isBundle(r) ? 'bundle' : num(r.sale_price) != null ? 'sale' : 'regular';
   const series = key ? [{ name: productLabel(key) + (opt.store ? ' @ ' + opt.store : ''),
-    points: list.filter(r => measureOf(r, m) != null).map(r => ({ t: tOf(r), y: measureOf(r, m), note: r.store_name + (r.sale_price ? ' (sale)' : '') })) }] : [];
+    points: list.filter(r => measureOf(r, m) != null).map(r => { const k = kindOf(r);
+      return { t: tOf(r), y: measureOf(r, m), kind: k, color: k === 'bundle' ? BUNDLE_COLOR : k === 'sale' ? SALE_COLOR : null,
+        note: r.store_name + (k === 'bundle' ? ` (bundle ${r.bundle_qty} for ${money(num(r.bundle_price), curOf(r))})` : k === 'sale' ? ' (sale)' : '') }; }) }] : [];
+  // Shelf price without the discount, dashed, so the saving shows against the price (3.23)
+  const shelf = r => m === 'price' ? null : m === 'std' ? (() => { const q = num(r.quantity), u = unitInfo(r.unit); return num(r.price) != null && q ? num(r.price) / (q * u.factor) * u.scale : null; })()
+    : m === 'cost_per_unit' ? (num(r.price) != null && num(r.quantity) ? num(r.price) / num(r.quantity) : null) : num(r.price);
+  const disc = list.filter(r => kindOf(r) !== 'regular' && shelf(r) != null);
+  if (disc.length) series.push({ name: 'Shelf price (no discount)', color: '#8a8f98', dash: true, noDots: true, points: list.filter(r => shelf(r) != null).map(r => ({ t: tOf(r), y: +shelf(r).toFixed(6) })) });
+  const kinds = new Set(series[0]?.points.map(q => q.kind));
+  lineChart.extraLegend = [kinds.has('sale') && [SALE_COLOR, 'Sale price'], kinds.has('bundle') && [BUNDLE_COLOR, 'Bundle deal price']].filter(Boolean);
   const tgt = num(meta.targets[key]);
   if (m === 'std' && tgt != null && series[0]?.points.length) { const ts = series[0].points.map(p => p.t); series.push({ name: 'Target', color: '#16702f', dash: true, noDots: true, points: [{ t: Math.min(...ts), y: tgt }, { t: Math.max(...ts), y: tgt }] }); }
   lineChart($('#hChart'), $('#hLegend'), series, mName);
   let prev = null;
   $('#hTable').innerHTML = '<tr><th>Date</th><th>Store</th><th class="num">Price</th><th class="num">Size</th><th class="num">' + esc(mName) + '</th><th class="num">vs previous</th><th>Alerts</th></tr>' +
-    list.map(r => { const v = measureOf(r, m); const row = `<tr><td>${esc(r.date)}</td><td>${esc(r.store_name)}</td><td class="num">${money(effectivePrice(r), curOf(r))}${r.sale_price ? ' <span class="pill">sale</span>' : ''}</td><td class="num">${esc(r.quantity)} ${esc(r.unit)}</td><td class="num">${fmtMeasure(v, m, curOf(r))}</td>${pctCell(v, prev)}<td>${badges(alertsFor(r))}</td></tr>`; prev = v; return row; }).reverse().join('');
+    list.map(r => { const v = measureOf(r, m); const row = `<tr><td>${esc(r.date)}</td><td>${esc(r.store_name)}</td><td class="num">${money(effectivePrice(r), curOf(r))}${isBundle(r) ? ` <span class="pill" style="background:${BUNDLE_COLOR};color:#fff">bundle ${esc(r.bundle_qty)} for ${money(num(r.bundle_price), curOf(r))}</span>` : r.sale_price ? ' <span class="pill">sale</span>' : ''}</td><td class="num">${esc(r.quantity)} ${esc(r.unit)}</td><td class="num">${fmtMeasure(v, m, curOf(r))}</td>${pctCell(v, prev)}<td>${badges(alertsFor(r))}</td></tr>`; prev = v; return row; }).reverse().join('');
   renderPeriods(key, opt, m);
   renderSales(key, opt);
 }
@@ -1615,6 +1836,94 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 // ============================================================================
 // Accessibility: link every label to the field after it (4.11)
 // ============================================================================
+// ============================================================================
+// Image toggle (3.20): embedded Base64 ⇄ JPEG file, using the saved file name
+// ============================================================================
+// safeName(): Windows-safe file name ending in .jpg
+function safeName(n) { n = String(n || 'image').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[<>:"/\\|?*\x00-\x1f]+/g, '_').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/^[._]+|[._]+$/g, '').slice(0, 80) || 'image'; return n + '.jpg'; }
+// photoName(): the uploaded file's own name, or a made-up one for camera shots
+function photoName(file, field) {
+  if (file && file.name && !/^image\.(jpe?g|png)$/i.test(file.name)) return safeName(file.name);
+  const who = field === 'receipt_photo' ? ($('#rcStore').value || 'receipt') : (form.product.value || 'product');
+  return safeName(`${who}_${todayISO()}_${field.replace('_photo', '')}`);
+}
+const imgState = field => field === 'receipt_photo' ? { data: receiptPhoto, name: receiptPhotoName } : { data: editingPhotos[field], name: editingNames[field] };
+function setImg(field, data, name) { if (field === 'receipt_photo') setReceiptPhoto(data, name); else setPhoto(field, data, name); }
+function updateToggles() {
+  $$('[data-imgtoggle]').forEach(b => { const st = imgState(b.dataset.imgtoggle);
+    b.textContent = st.data ? '⇄ Save as JPEG file' : '⇄ Load JPEG as Base64';
+    b.title = st.data ? 'Download this picture as a JPEG file' + (st.name ? ' named ' + st.name : '') + ', then choose whether to keep only the file name in the record'
+      : 'Pick a JPEG file' + (st.name ? ' (' + st.name + ')' : '') + ' and embed it in the record as Base64'; });
+}
+// toJpegBlob(): re-encodes a data URL as JPEG so the download is always a real .jpg
+function toJpegBlob(dataUrl) {
+  return new Promise((res, rej) => { const img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = img.naturalWidth || 1; c.height = img.naturalHeight || 1;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0); c.toBlob(b => b ? res(b) : rej(new Error('JPEG failed')), 'image/jpeg', 0.9); };
+    img.onerror = rej; img.src = dataUrl; });
+}
+let toggleField = null;
+$$('[data-imgtoggle]').forEach(b => b.onclick = async () => {
+  const field = b.dataset.imgtoggle, st = imgState(field);
+  if (st.data) {
+    const name = safeName(st.name || photoName(null, field));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await toJpegBlob(st.data)); a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    if (confirm(`Saved ${name}. Remove the embedded Base64 copy and keep only the file name (smaller data file)?`)) { setImg(field, '', name); toast('Kept the file name ' + name + '. Load the JPEG again to embed it.', 4000); }
+    else setImg(field, st.data, name);
+  } else { toggleField = field; $('#fileImgToggle').click(); }
+});
+$('#fileImgToggle').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !toggleField) return;
+  const field = toggleField; toggleField = null;
+  setImg(field, await shrinkImage(f, field === 'receipt_photo' ? 1200 : field === 'barcode_photo' ? 1000 : 800), safeName(f.name)); toast('Picture embedded as Base64');
+};
+
+// ============================================================================
+// Tooltips on hover and long-press (3.19)
+// ============================================================================
+const TIPS = {
+  product:'Product name, e.g. Paper Towel. Past details fill in when you pick a known product.', brand:'Brand on the pack, e.g. Bounty',
+  category:'Shopping category (Pantry, Dairy, Hardware …)', tags:'Extra words to search and group by, separated by commas',
+  store_name:'Store and branch, e.g. Xtra Foods Chaguanas', store_address_city_town:'City or town of the store, e.g. Chaguanas',
+  store_address_shipping:'The store\'s street (shipping) address', store_address_receipt:'The store address exactly as printed on the receipt',
+  date:'Purchase date from the receipt', time:'Time on the receipt, 24-hour (e.g. 15:01)', price:'Shelf price for one pack, before any discount',
+  sale_price:'Price paid on sale. Filled in for you when a bundle deal is entered', currency:'Currency code and symbol. TTD and USD both use $, so the code is kept',
+  quantity:'Pack size, e.g. 400 for 400 sheets', unit:'Unit of the pack size: g, kg, oz, lb, ml, L, sheets, each …',
+  qty_bought:'How many packs you bought', cost_per_unit:'Worked out: price paid ÷ pack size', barcode_value:'Barcode number. Scan or type it',
+  store_lat:'Store latitude. Geotag, paste a Google Maps link, or type it', store_lng:'Store longitude. Geotag, paste a Google Maps link, or type it',
+  user_email:'Who bought it (for shared data)', user_id:'Made from the email so shoppers can be told apart', notes:'Anything else to remember',
+  bundle_qty:'How many items the bundle deal needs, e.g. 2', bundle_price:'Total price for the whole bundle, e.g. 38.98 for 2',
+  mapsUrl:'Paste a full Google Maps link; latitude and longitude are read from it', rcMapsUrl:'Paste a full Google Maps link; latitude and longitude are read from it',
+  bundleDiscType:'Is the bundle discount an amount ($ off) or a percentage (% off)?', bundleDisc:'Discount on the whole bundle; fills the bundle price',
+  bundleSaving:'What the bundle saves against the shelf price', stdCostOut:'Cost per 100 g, 100 ml or per unit, to compare pack sizes',
+  btnSave:'Save this price (Enter also saves)', btnGeo:'Use this device\'s location for the store', btnNCD:'Start a new entry, clear the form, or duplicate this one',
+  btnNew:'New entry that keeps the store, addresses, date and time', btnClear:'Empty every field', btnDup:'Copy this entry to save another purchase of it at the same store',
+  btnDelete:'Delete this record (you can undo)', btnLiveScan:'Scan a barcode with the camera'
+};
+// tipFor(): the tip text for an element, from TIPS, else its label, aria-label or text
+function tipFor(el) {
+  const k = el.name || el.id; if (TIPS[k]) return TIPS[k];
+  if (el.dataset.f && TIPS[el.dataset.f]) return TIPS[el.dataset.f];
+  const lab = el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+  const t = (lab && lab.textContent) || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.textContent || el.value || '';
+  // Last resort: the field's own name, e.g. "bundle qty"
+  return (t.replace(/\s+/g, ' ').trim() || String(el.name || el.id || Object.values(el.dataset)[0] || '').replace(/[_-]+/g, ' ').trim());
+}
+function applyTips(root = document) {
+  $$('input, select, textarea, button, label.btn', root).forEach(el => { if (el.type === 'hidden' || el.title) return; const t = tipFor(el); if (t) el.title = t; });
+}
+let tipTimer = null;
+document.addEventListener('touchstart', e => {
+  const el = e.target.closest('[title]'); if (!el) return;
+  clearTimeout(tipTimer); tipTimer = setTimeout(() => { const t = $('#tip'), r = el.getBoundingClientRect();
+    t.textContent = el.title; t.style.left = Math.max(6, Math.min(r.left, innerWidth - 330)) + 'px'; t.style.top = Math.max(6, r.top - 40) + 'px'; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2600); }, 450);
+}, { passive: true });
+['touchend','touchmove','scroll'].forEach(ev => document.addEventListener(ev, () => clearTimeout(tipTimer), { passive: true }));
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) applyTips(n.parentElement || n); })))
+  .observe(document.body, { childList: true, subtree: true });
+
 function linkLabels() {
   $$('label + input, label + select, label + textarea').forEach((el, i) => {
     const l = el.previousElementSibling; if (!el.id) el.id = 'fld_' + i + '_' + (el.name || 'x'); if (l.tagName === 'LABEL' && !l.htmlFor) l.htmlFor = el.id;
@@ -1626,16 +1935,18 @@ function linkLabels() {
 // ============================================================================
 function refreshAll() { refreshPickers(); setStatus(); if (currentScreen !== 'add' && currentScreen !== 'settings') renderScreen(currentScreen); }
 (async function init() {
-  loadSettings(); linkLabels();
+  loadSettings(); linkLabels(); applyTips(); updateToggles();
+  $('#footVersion').textContent = APP_VERSION;
   if (settings.email && !settings.userId) settings.userId = await computeUserId(settings.email);
   await loadData();
   await takeDailySnapshot();
   resetForm(); rcReset();
 })();
 // ============================================================================
-// END OF SCRIPT — Version 1.0.2 — 2026-12-08T11:25:00Z
+// END OF SCRIPT — Version 1.0.3 — 2026-12-13T15:48:00Z
+// Copyright 2026 Naresh Seegobin www.nareshseegobin.com (ClaudeAI assisted created)
 // ============================================================================
 </script>
 </body>
 </html>
-<!-- FILE END: 2026-12-08T11:25:00Z — shopping_price_checker.html v1.0.2 -->
+<!-- FILE END: 2026-12-13T15:48:00Z — shopping_price_checker.html v1.0.3 — Copyright 2026 Naresh Seegobin www.nareshseegobin.com (ClaudeAI assisted created) -->
