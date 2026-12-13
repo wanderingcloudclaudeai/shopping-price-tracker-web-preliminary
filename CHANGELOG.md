@@ -1,6 +1,25 @@
-<!-- FILE START: 2026-12-08T11:45:00Z -->
+<!-- FILE START: 2026-12-13T15:48:00Z -->
+<!-- Copyright 2026 Naresh Seegobin www.nareshseegobin.com (ClaudeAI assisted created) -->
 # Changelog
 All times are UTC (ISO 8601). Brief = "Shopping-Price-Tracker-ProjectSpecifications-Brief-[AlwaysUpdated]".
+
+## 1.0.3 — 2026-12-13T15:48:00Z (brief v1.0.3)
+### Added
+- **1.3** New record fields: `store_address_city_town`, `store_address_shipping`, `store_address_receipt`, `time` (24-hour receipt time), `bundle_price`, `bundle_qty`. Addresses fill in from the last record of the same store.
+- **1.3** "Google Maps link" box on Add and Receipt fills store latitude and longitude.
+- **3.15** Currency picker by ISO code with symbol and name (TTD, USD, CAD, JMD, BBD, XCD, GYD, EUR, GBP and more). Amounts show the code, e.g. `TTD $21.99`, because TTD and USD share "$".
+- **3.17** Duplicate a record from the Records list or the form menu; the copy keeps the store and is dated today.
+- **3.18** One "New / Clear / Duplicate" button with a menu: New entry (keeps store, addresses, date, time, currency), Clear all, Duplicate.
+- **3.19** Tooltips on every field, button and spinner; long-press shows them on touch screens.
+- **3.20** Image toggle on product, barcode and receipt photos: save the embedded Base64 picture as a JPEG file under its saved name (and optionally keep only the name), or load a JPEG back as Base64. New fields `product_photo_name`, `barcode_photo_name`; receipts keep `photo_name`.
+- **3.22 / 3.23** Bundle deals with a "$ off" / "% off" helper; sale price = bundle price ÷ bundle quantity, worked out on the form and on import.
+- **3.24** Price history: sale points and bundle points in their own colours, a dashed "Shelf price (no discount)" line, and a "bundle N for $X" tag in the table.
+- **6.1–6.3** Copyright label in a comment at the start and end of each file and at the foot of the app and `index.html`.
+- **4.6** 40 new checks in `tests/e2e.test.js`.
+### Changed
+- **3.21** Category list is now the brief's 17 categories (adds Electrical, Hardware, Plumbing, Stationery, Vehicle).
+- **4.10** `schema_version` 3. New columns go at the end; 1.0.2 files import unchanged, and a "$" currency is read as the default currency.
+- `sw.js` cache renamed `spt-1.0.3` so installed copies update.
 
 ## Workflow fix — 2026-12-08T11:45:00Z
 - GitHub Actions: replaced `actions/checkout` with `git clone`, because this repository uses SHA-256 commit IDs, which `actions/checkout` cannot fetch. The app itself is unchanged.
@@ -37,4 +56,5 @@ All times are UTC (ISO 8601). Brief = "Shopping-Price-Tracker-ProjectSpecificati
 
 ## 1.0.0 — 2026-12-08T02:30:00Z
 - First build: add/edit, records, price history graph, store comparison, period comparisons, CSV/XML data file, ZIP export/import with merge, Google Drive / OneDrive backup.
-<!-- FILE END: 2026-12-08T11:45:00Z -->
+<!-- FILE END: 2026-12-13T15:48:00Z -->
+<!-- Copyright 2026 Naresh Seegobin www.nareshseegobin.com (ClaudeAI assisted created) -->

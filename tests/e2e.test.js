@@ -1,9 +1,18 @@
 // ============================================================================
-// FILE START: 2026-12-08T11:25:00Z
+// FILE START: 2026-12-13T15:48:00Z
+// Copyright 2026 Naresh Seegobin www.nareshseegobin.com (ClaudeAI assisted created)
 // tests/e2e.test.js — automated browser tests for shopping_price_checker.html
-// Version 1.0.2  (brief 4.6: run before every upload)
+// Version 1.0.3  (brief 4.6: run before every upload)
 // Run:  node tests/e2e.test.js        (needs the "playwright" package + Chromium)
 // VERSION HISTORY
+// - 1.0.3 (2026-12-13T15:48:00Z) New checks for brief 1.0.3: 17 categories, currency
+//         codes and symbols, "$" from 1.0.2 files, bundle deal ($ and % off)
+//         and its sale price, addresses/time/Google Maps link, bundle and
+//         sale colours plus shelf-price line in the history graph, Duplicate
+//         from the form menu and the records list, tooltips on every field
+//         and button, Base64 ⇄ JPEG image toggle with file names, receipt
+//         time/town/Maps link, new CSV columns, schema 3, copyright footer.
+//         The add() helper now uses the New / Clear / Duplicate menu.
 // - 1.0.2 (2026-12-08T11:25:00Z) First suite: add/edit/delete, cost per unit,
 //         unit conversion, history/periods, compare, alerts, shrinkflation,
 //         list, spending, basket, sales, receipt, stores, ZIP export/import
@@ -34,7 +43,7 @@ function check(name, cond, detail = '') {
 
   // Helper: fill the Add form and save
   async function add(v) {
-    await p.click('nav [data-screen=add]'); await p.click('#btnNew');
+    await p.click('nav [data-screen=add]'); await p.click('#btnNCD'); await p.click('#btnClear');
     for (const [k, val] of Object.entries(v)) await p.fill(`#entryForm [name=${k}]`, String(val));
     await p.click('#btnSave'); await p.waitForTimeout(120);
   }
@@ -152,7 +161,97 @@ function check(name, cond, detail = '') {
   await p.setInputFiles('#fileImport', csvPath); await p.waitForTimeout(250); await p.click('#impMerge'); await p.waitForTimeout(200);
   check('old CSV imported', await ev(() => records.some(r => r.product === 'Bread')));
   check('unknown column kept on export', await ev(() => toCSV(records).split('\r\n')[0].includes('loyalty_points')));
-  check('manifest has schema_version 2', await ev(() => SCHEMA_VERSION) === 2);
+  check('manifest has schema_version 3', await ev(() => SCHEMA_VERSION) === 3);
+
+  console.log('Version 1.0.3: categories and currencies (3.21, 3.15)');
+  check('17 categories from the brief', await ev(() => DEFAULT_CATEGORIES.length === 17 && ['Electrical','Hardware','Plumbing','Stationery','Vehicle'].every(c => DEFAULT_CATEGORIES.includes(c))));
+  check('category picker offers Hardware', await ev(() => [...document.querySelectorAll('#dlCategories option')].some(o => o.value === 'Hardware')));
+  check('currency picker lists TTD and USD, both $', await ev(() => { const o = [...document.querySelectorAll('#entryForm [name=currency] option')].map(x => x.textContent); return o.some(t => t.startsWith('TTD ($)')) && o.some(t => t.startsWith('USD ($)')); }));
+  check('amounts show code and symbol', await ev(() => money(21.99, 'TTD') === 'TTD $21.99' && money(5, 'EUR') === 'EUR €5.00' && money(5, '€') === 'EUR €5.00'));
+  check('"$" from a 1.0.2 file reads as the default currency', await ev(() => normalise({ product: 'x', currency: '$' }).currency === 'TTD'));
+
+  console.log('Version 1.0.3: bundle deal, addresses, time, Maps link (1.3, 3.22, 3.23)');
+  await p.click('nav [data-screen=add]'); await p.click('#btnNCD'); await p.click('#btnClear');
+  for (const [k, val] of Object.entries({ product: 'Soap', store_name: 'Massy Stores', store_address_city_town: 'Chaguanas', store_address_shipping: 'Main Road, Chaguanas',
+    store_address_receipt: 'Massy Stores Chaguanas, Main Rd', date: '2026-12-10', time: '15:01', price: 21.99, quantity: 400, unit: 'g', category: 'Personal Care', bundle_qty: 2 }))
+    await p.fill(`#entryForm [name=${k}]`, String(val));
+  await p.selectOption('#bundleDiscType', 'percent'); await p.fill('#bundleDisc', '10');
+  check('10% off 2 fills bundle price 39.58', await p.inputValue('#entryForm [name=bundle_price]') === '39.58', await p.inputValue('#entryForm [name=bundle_price]'));
+  await p.selectOption('#bundleDiscType', 'amount'); await p.fill('#bundleDisc', '5');
+  check('$5.00 off 2 fills bundle price 38.98', await p.inputValue('#entryForm [name=bundle_price]') === '38.98', await p.inputValue('#entryForm [name=bundle_price]'));
+  check('sale price worked out as 38.98 ÷ 2 = 19.49', await p.inputValue('#entryForm [name=sale_price]') === '19.49', await p.inputValue('#entryForm [name=sale_price]'));
+  check('bundle saving shown', (await p.inputValue('#bundleSaving')).includes('$5.00 off 2'), await p.inputValue('#bundleSaving'));
+  await p.fill('#mapsUrl', 'https://www.google.com/maps/place/Massy/@10.5100,-61.4000,17z/data=!3m1!4b1!4m6!3m5!8m2!3d10.5167!4d-61.4111');
+  await p.locator('#mapsUrl').dispatchEvent('change');
+  check('Maps link fills latitude and longitude', await p.inputValue('#entryForm [name=store_lat]') === '10.5167' && await p.inputValue('#entryForm [name=store_lng]') === '-61.4111');
+  check('Maps link with @lat,lng also read', await ev(() => JSON.stringify(parseMapsUrl('https://www.google.com/maps/@10.52,-61.41,15z')) === '{"lat":10.52,"lng":-61.41}' && parseMapsUrl('https://maps.app.goo.gl/x') === null));
+  await p.click('#btnSave'); await p.waitForTimeout(150);
+  const soap = await ev(() => records.find(r => r.product === 'Soap'));
+  check('bundle saved: 2 for 38.98, sale 19.49', soap && soap.bundle_qty === '2' && soap.bundle_price === '38.98' && soap.sale_price === '19.49', JSON.stringify(soap && [soap.bundle_qty, soap.bundle_price, soap.sale_price]));
+  check('cost per unit uses the bundle price (19.49/400)', soap && soap.cost_per_unit === '0.048725', soap && soap.cost_per_unit);
+  check('addresses, time and lat/long saved', soap && soap.store_address_city_town === 'Chaguanas' && soap.store_address_receipt.includes('Main Rd') && soap.time === '15:01' && soap.store_lat === '10.5167');
+  check('New entry keeps store, address and time', await p.inputValue('#entryForm [name=store_name]') === 'Massy Stores' && await p.inputValue('#entryForm [name=time]') === '15:01' && await p.inputValue('#entryForm [name=product]') === '');
+  check('new fields are CSV columns', await ev(() => { const h = toCSV([]).split('\r\n')[0]; return ['store_address_city_town','store_address_shipping','store_address_receipt','time','bundle_price','bundle_qty','product_photo_name'].every(f => h.includes(f)); }));
+  await add({ product: 'Soap', store_name: 'Massy Stores', date: '2026-11-10', price: 21.99, quantity: 400, unit: 'g' });
+  await add({ product: 'Soap', store_name: 'Massy Stores', date: '2026-11-25', price: 21.99, sale_price: 20, quantity: 400, unit: 'g' });
+
+  console.log('Version 1.0.3: price history colours (3.23, 3.24)');
+  await p.click('nav [data-screen=history]'); await p.selectOption('#hProduct', 'soap|mass'); await p.waitForTimeout(150);
+  check('three Soap points', await p.locator('#hChart svg circle').count() === 3);
+  check('bundle point has its own colour', await ev(() => document.querySelector('#hChart circle[data-kind=bundle]')?.getAttribute('fill') === BUNDLE_COLOR));
+  check('sale point has its own colour', await ev(() => document.querySelector('#hChart circle[data-kind=sale]')?.getAttribute('fill') === SALE_COLOR && SALE_COLOR !== BUNDLE_COLOR));
+  check('dashed shelf-price line drawn', await p.locator('#hChart svg polyline[stroke-dasharray]').count() === 1);
+  const legend = await text('#hLegend');
+  check('legend names bundle, sale and shelf price', ['Bundle deal price', 'Sale price', 'Shelf price'].every(w => legend.includes(w)), legend);
+  check('history table marks the bundle', (await text('#hTable')).includes('bundle 2 for TTD $38.98'), await text('#hTable'));
+
+  console.log('Version 1.0.3: duplicate (3.17, 3.18)');
+  await p.click('nav [data-screen=records]'); await p.fill('#recSearch', 'Soap'); await p.waitForTimeout(100);
+  await p.locator('#recTable [data-dup]').first().click(); await p.waitForTimeout(100);
+  check('Duplicate opens a copy dated today, same store', await p.inputValue('#entryForm [name=product]') === 'Soap' && await p.inputValue('#entryForm [name=store_name]') === 'Massy Stores'
+    && await p.inputValue('#entryForm [name=date]') === await ev(() => todayISO()) && await p.inputValue('#entryForm [name=id]') === '');
+  await p.fill('#entryForm [name=date]', '2026-12-12'); await p.click('#btnSave'); await p.waitForTimeout(150);
+  check('duplicate saved as a new record', await ev(() => records.filter(r => r.product === 'Soap').length) === 4);
+  await p.click('nav [data-screen=records]'); await p.locator('#recTable [data-edit]').first().click(); await p.waitForTimeout(100);
+  await p.click('#btnNCD');
+  check('menu offers New, Clear and Duplicate', await p.isVisible('#btnNew') && await p.isVisible('#btnClear') && await p.isVisible('#btnDup'));
+  await p.click('#btnDup');
+  check('Duplicate from the menu keeps product and store, not the id', await p.inputValue('#entryForm [name=id]') === '' && await p.inputValue('#entryForm [name=product]') === 'Soap' && await p.inputValue('#entryForm [name=store_name]') === 'Massy Stores');
+  check('menu closes after a choice', !(await p.isVisible('#ncdMenu')));
+  await p.click('#btnNCD'); await p.click('#btnClear');
+  check('Clear empties the form', await p.inputValue('#entryForm [name=product]') === '' && await p.inputValue('#entryForm [name=store_name]') === '');
+
+  console.log('Version 1.0.3: image toggle Base64 ⇄ JPEG (3.20)');
+  const png = path.join(os.tmpdir(), 'Soap front.png');
+  fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
+  await p.fill('#entryForm [name=product]', 'Soap'); await p.setInputFiles('#fileProduct', png); await p.waitForTimeout(300);
+  check('upload keeps the file name', await ev(() => editingNames.product_photo) === 'Soap_front.jpg', await ev(() => editingNames.product_photo));
+  const tg = '[data-imgtoggle=product_photo]';
+  check('toggle offers "Save as JPEG file"', (await text(tg)).includes('Save as JPEG'));
+  const [jd] = await Promise.all([p.waitForEvent('download'), p.click(tg)]); await p.waitForTimeout(200);
+  check('JPEG downloaded with the saved file name', jd.suggestedFilename() === 'Soap_front.jpg', jd.suggestedFilename());
+  check('Base64 removed, name kept', await ev(() => editingPhotos.product_photo === '' && editingNames.product_photo === 'Soap_front.jpg' && document.querySelector('#entryForm [name=product_photo_name]').value === 'Soap_front.jpg'));
+  check('toggle now offers "Load JPEG as Base64"', (await text(tg)).includes('Load JPEG'));
+  const jpg = path.join(os.tmpdir(), 'Soap_front.jpg'); await jd.saveAs(jpg);
+  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click(tg)]); await fc.setFiles(jpg); await p.waitForTimeout(300);
+  check('JPEG turned back into Base64 with its name', await ev(() => editingPhotos.product_photo.startsWith('data:image/jpeg') && editingNames.product_photo === 'Soap_front.jpg'));
+  await p.click('#btnNCD'); await p.click('#btnClear');
+
+  console.log('Version 1.0.3: receipt time, town and Maps link (1.3)');
+  await p.click('nav [data-screen=receipt]');
+  await p.fill('#rcStore', 'Massy Stores'); await p.fill('#rcDate', '2026-12-11'); await p.fill('#rcTime', '09:30'); await p.fill('#rcTown', 'Chaguanas');
+  await p.fill('#rcMapsUrl', 'https://maps.google.com/?q=10.5167,-61.4111'); await p.locator('#rcMapsUrl').dispatchEvent('change');
+  await rcRow(1, { product: 'Bleach', category: 'Household', price: 15, quantity: 1, unit: 'L' });
+  await p.click('#rcSave'); await p.waitForTimeout(150);
+  check('receipt items carry time, town and lat/long', await ev(() => { const r = records.find(x => x.product === 'Bleach'); return r && r.time === '09:30' && r.store_address_city_town === 'Chaguanas' && r.store_lat === '10.5167' && meta.receipts[r.receipt_id].time === '09:30'; }));
+
+  console.log('Version 1.0.3: tooltips and copyright (3.19, 6.1–6.3)');
+  await p.waitForTimeout(100);
+  const untitled = await ev(() => [...document.querySelectorAll('input, select, textarea, button')].filter(e => e.type !== 'hidden' && !(e.title || '').trim()).map(e => e.id || e.name || e.outerHTML.slice(0, 60)));
+  check('every field, button and spinner has a tooltip', untitled.length === 0, untitled.slice(0, 8).join(', '));
+  check('bundle quantity tooltip explains the field', await ev(() => document.querySelector('#entryForm [name=bundle_qty]').title.includes('bundle')));
+  check('copyright label at the bottom of the page', (await text('#copyright')).includes('Copyright 2026 Naresh Seegobin') && (await text('#copyright')).includes('1.0.3'));
+  check('copyright comment at the start and end of the file', fs.readFileSync(path.resolve(__dirname, '..', 'shopping_price_checker.html'), 'utf8').split('Naresh Seegobin').length > 3);
 
   console.log('Persistence (3.2)');
   const n = await ev(() => records.length);
@@ -172,5 +271,6 @@ function check(name, cond, detail = '') {
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
 // ============================================================================
-// FILE END: 2026-12-08T11:25:00Z
+// FILE END: 2026-12-13T15:48:00Z
+// Copyright 2026 Naresh Seegobin www.nareshseegobin.com (ClaudeAI assisted created)
 // ============================================================================

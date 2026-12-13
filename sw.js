@@ -1,12 +1,14 @@
 // ============================================================================
-// FILE START: 2026-12-08T11:25:00Z
+// FILE START: 2026-12-13T15:48:00Z
+// Copyright 2026 Naresh Seegobin www.nareshseegobin.com (ClaudeAI assisted created)
 // sw.js — service worker for offline use (brief 3.12)
-// Version 1.0.2
+// Version 1.0.3
 // VERSION HISTORY
+// - 1.0.3 (2026-12-13T15:48:00Z) New cache name so phones pick up app 1.0.3; copyright comments (6.2).
 // - 1.0.2 (2026-12-08T11:25:00Z) First version: caches the app shell; network first
 //         for the app page so updates arrive, cache fallback when offline.
 // ============================================================================
-const CACHE = 'spt-1.0.2';
+const CACHE = 'spt-1.0.3';
 const SHELL = ['shopping_price_checker.html', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 
 // Install: store the app shell
@@ -27,5 +29,6 @@ self.addEventListener('fetch', e => {
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });
 // ============================================================================
-// FILE END: 2026-12-08T11:25:00Z
+// FILE END: 2026-12-13T15:48:00Z
+// Copyright 2026 Naresh Seegobin www.nareshseegobin.com (ClaudeAI assisted created)
 // ============================================================================

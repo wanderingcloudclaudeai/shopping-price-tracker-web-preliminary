@@ -1,5 +1,6 @@
 # ============================================================================
 # FILE START: 2026-12-08T11:45:00Z
+# Copyright 2026 Naresh Seegobin www.nareshseegobin.com (ClaudeAI assisted created)
 # test-and-pages.yml — run the browser tests on every push / pull request
 # (brief 4.6) and publish the app to GitHub Pages from main (brief 4.8).
 # Version 1.0.3
@@ -79,4 +80,5 @@ jobs:
         uses: actions/deploy-pages@v4
 # ============================================================================
 # FILE END: 2026-12-08T11:45:00Z
+# Copyright 2026 Naresh Seegobin www.nareshseegobin.com (ClaudeAI assisted created)
 # ============================================================================
