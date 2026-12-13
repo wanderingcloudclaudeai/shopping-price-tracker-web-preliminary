@@ -15,7 +15,7 @@ All times are UTC (ISO 8601). Brief = "Shopping-Price-Tracker-ProjectSpecificati
 - **3.22 / 3.23** Bundle deals with a "$ off" / "% off" helper; sale price = bundle price ÷ bundle quantity, worked out on the form and on import.
 - **3.24** Price history: sale points and bundle points in their own colours, a dashed "Shelf price (no discount)" line, and a "bundle N for $X" tag in the table.
 - **6.1–6.3** Copyright label in a comment at the start and end of each file and at the foot of the app and `index.html`.
-- **4.6** 40 new checks in `tests/e2e.test.js`.
+- **4.6** 39 new checks in `tests/e2e.test.js` (84 in all), all passing in GitHub Actions.
 ### Changed
 - **3.21** Category list is now the brief's 17 categories (adds Electrical, Hardware, Plumbing, Stationery, Vehicle).
 - **4.10** `schema_version` 3. New columns go at the end; 1.0.2 files import unchanged, and a "$" currency is read as the default currency.
