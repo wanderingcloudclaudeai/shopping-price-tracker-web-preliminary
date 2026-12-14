@@ -1,9 +1,15 @@
 // ============================================================================
-// FILE START: 2026-12-08T11:25:00Z
+// FILE START: 2026-12-14T17:18:55Z
 // tests/e2e.test.js — automated browser tests for shopping_price_checker.html
-// Version 1.0.2  (brief 4.6: run before every upload)
+// Version 1.0.3  (brief 4.6: run before every upload)
+// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)
 // Run:  node tests/e2e.test.js        (needs the "playwright" package + Chromium)
 // VERSION HISTORY
+// - 1.0.3 (2026-12-14T17:18:55Z) Brief v1.0.3: currency codes (TTD), bundles, time,
+//         New/Clear/Duplicate, tooltips, Google Maps links, stand-alone stores,
+//         cheapest by country, rates + currency_converter.csv, other-currency
+//         price, image Base64 ⇄ JPEG toggle and images/ in ZIP, categories,
+//         sale colour on graph, copyright footer, schema 3, v1.0.2 baseline.
 // - 1.0.2 (2026-12-08T11:25:00Z) First suite: add/edit/delete, cost per unit,
 //         unit conversion, history/periods, compare, alerts, shrinkflation,
 //         list, spending, basket, sales, receipt, stores, ZIP export/import
@@ -30,7 +36,11 @@ function check(name, cond, detail = '') {
   p.on('pageerror', e => errors.push(e.message));
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   p.on('dialog', d => d.accept(d.type() === 'prompt' ? 'Xtra Foods Chaguanas (Main)' : undefined));
-  await p.goto(APP); await p.waitForTimeout(400);
+  // Exchange rates are mocked: units per 1 USD
+  await ctx.route('https://open.er-api.com/**', r => r.fulfill({ contentType: 'application/json',
+    body: JSON.stringify({ result: 'success', time_last_update_utc: 'Mon, 14 Dec 2026 00:00:01 +0000', rates: { USD: 1, TTD: 6.8, EUR: 0.9, GBP: 0.8, JMD: 156 } }) }));
+  await ctx.route('https://nominatim.openstreetmap.org/**', r => r.fulfill({ contentType: 'application/json', body: '{"address":{"country_code":"tt"}}' }));
+  await p.goto(APP); await p.waitForTimeout(500);
 
   // Helper: fill the Add form and save
   async function add(v) {
@@ -85,12 +95,12 @@ function check(name, cond, detail = '') {
   const lt = await text('#lTable');
   check('cheapest store for rice is Massy', lt.includes('Massy Stores'));
   check('new product shows "no price yet"', lt.includes('no price yet'));
-  check('split basket total = 20.00', (await text('#lStores')).includes('$20.00'), await text('#lStores'));
+  check('split basket total = 20.00', (await text('#lStores')).includes('TTD 20.00'), await text('#lStores'));
 
   console.log('Spending (2.8)');
   await p.click('nav [data-screen=spending]'); await p.waitForTimeout(150);
   check('spending bars drawn', await p.locator('#sChart rect').count() >= 3);
-  check('spending total 92.97', (await text('#sTable')).includes('$92.97'), await text('#sTable'));
+  check('spending total 92.97', (await text('#sTable')).includes('TTD 92.97'), await text('#sTable'));
   await p.selectOption('#sSplit', 'category'); await p.waitForTimeout(100);
   check('split by category', (await text('#sTable')).includes('Pantry'));
 
@@ -113,8 +123,9 @@ function check(name, cond, detail = '') {
 
   console.log('Stores (3.11)');
   await p.click('nav [data-screen=stores]');
-  const st = p.locator('#stTable tr[data-st="Xtra Foods Chaguanas"]');
-  await st.locator('[data-sf=lat]').fill('10.5167'); await st.locator('[data-sf=lng]').fill('-61.4111'); await st.locator('[data-sact=save]').click(); await p.waitForTimeout(120);
+  await p.locator('#stTable tr[data-st="Xtra Foods Chaguanas"] [data-sact=edit]').click();
+  check('edit loads store into form', await p.inputValue('#stName') === 'Xtra Foods Chaguanas');
+  await p.fill('#stLat', '10.5167'); await p.fill('#stLng', '-61.4111'); await p.fill('#stCity', 'Chaguanas'); await p.click('#stSave'); await p.waitForTimeout(120);
   check('nearest store within 300 m found', await ev(() => nearestStore(10.5170, -61.4113)?.name) === 'Xtra Foods Chaguanas');
   await p.locator('#stTable tr[data-st="Xtra Foods Chaguanas"] [data-sact=map]').click(); await p.waitForTimeout(100);
   check('map shown', await p.locator('#stMap iframe').count() === 1);
@@ -122,6 +133,115 @@ function check(name, cond, detail = '') {
   check('rename updates records', await ev(() => records.filter(r => r.store_name === 'Xtra Foods Chaguanas (Main)').length) === 5);
   await p.click('nav [data-screen=data]'); await p.click('#btnUndo'); await p.waitForTimeout(150);
   check('undo restores old store name', await ev(() => records.filter(r => r.store_name === 'Xtra Foods Chaguanas').length) === 5);
+
+
+  console.log('Currencies (3.15, 3.25, 3.26, 3.27)');
+  check('home currency TTD by default, prices shown with code', await ev(() => homeCur() === 'TTD' && money(5) === 'TTD 5.00'));
+  check('TTD and USD both use the $ sign but keep their own code', await ev(() => currencySymbol('TTD') === '$' && currencySymbol('USD') === '$'));
+  check('every country has a currency (exhaustive list)', await ev(() => COUNTRIES.length >= 240 && COUNTRIES.every(c => /^[A-Z]{3}$/.test(c.cur))));
+  check('old "$" currency migrates to home code', await ev(() => normalise({ product: 'x', currency: '$' }).currency === 'TTD'));
+  check('live rates loaded (mocked)', await ev(() => rates && rates.rates.TTD === 6.8), await ev(() => JSON.stringify(rates)));
+  check('convert 68 TTD → 10 USD', await ev(() => Math.abs(convert(68, 'TTD', 'USD') - 10) < 1e-9));
+  await p.click('nav [data-screen=settings]'); await p.waitForTimeout(150);
+  check('Settings lists currencies with TTD ticked', await p.isChecked('#sCurList [data-cur=TTD]'));
+  await p.fill('#sCurFilter', 'Euro'); await p.check('#sCurList [data-cur=EUR]'); await p.fill('#sCurFilter', 'Dollar'); await p.check('#sCurList [data-cur=USD]'); await p.fill('#sCurFilter', '');
+  check('ticked currencies appear on the product page', await ev(() => [...form.currency.options].map(o => o.value).join(',')) === 'EUR,TTD,USD');
+  // currency_converter.csv: written through a (fake) saved-file handle; each click overwrites
+  await ev(() => { window.__writes = []; window.showSaveFilePicker = async () => ({ name: 'currency_converter.csv', requestPermission: async () => 'granted',
+    createWritable: async () => ({ write: async b => window.__writes.push(await b.text()), close: async () => {} }) }); });
+  await p.click('#sGenRates'); await p.waitForTimeout(300);
+  const csvOut = await ev(() => window.__writes[0] || '');
+  check('currency_converter.csv header', csvOut.startsWith('country,currency_name,currency_code,value_per_usd'), csvOut.slice(0, 80));
+  check('csv has Trinidad & Tobago TTD 6.8 and US 1', /Trinidad & Tobago,Trinidad & Tobago Dollar,TTD,6\.8/.test(csvOut) && /United States,US Dollar,USD,1\r\n/.test(csvOut), csvOut.split('\r\n').find(l => l.includes('TTD')));
+  const ratesPath = path.join(os.tmpdir(), 'currency_converter.csv');
+  fs.writeFileSync(ratesPath, 'country,currency_name,currency_code,value_per_usd\nTrinidad & Tobago,Trinidad & Tobago Dollar,TTD,7\nUnited States,US Dollar,USD,1\nJamaica,Jamaican Dollar,JMD,160\n');
+  await p.setInputFiles('#sLoadRates', ratesPath); await p.waitForTimeout(200);
+  check('load currency_converter.csv uses its rates', await ev(() => rates.source === 'currency_converter.csv' && rates.rates.TTD === 7 && rates.rates.JMD === 160));
+
+  console.log('Bundles, time, other currency (1.3, 3.22, 3.23)');
+  await p.click('nav [data-screen=add]'); await p.click('#btnClear');
+  await p.fill('#entryForm [name=product]', 'Soap'); await p.fill('#entryForm [name=store_name]', 'Massy Stores'); await p.fill('#entryForm [name=date]', '2026-12-10');
+  await p.fill('#entryForm [name=time]', '14:35'); await p.fill('#entryForm [name=price]', '10'); await p.fill('#entryForm [name=quantity]', '1'); await p.fill('#entryForm [name=unit]', 'each');
+  await p.fill('#entryForm [name=bundle_qty]', '3'); await p.fill('#entryForm [name=bundle_discount]', '10%');
+  check('bundle price from % discount = 27', await p.inputValue('#entryForm [name=bundle_price]') === '27');
+  check('sale price = bundle ÷ qty = 9', await p.inputValue('#entryForm [name=sale_price]') === '9');
+  await p.fill('#entryForm [name=bundle_discount]', '5');
+  check('$ off bundle: 30 − 5 = 25 → 8.3333 each', await p.inputValue('#entryForm [name=bundle_price]') === '25' && await p.inputValue('#entryForm [name=sale_price]') === '8.3333');
+  check('bundle saving explained', (await text('#bundleInfo')).includes('saves TTD 5.00'), await text('#bundleInfo'));
+  await p.selectOption('#entryForm [name=other_currency]', 'USD');
+  check('price in other currency 8.3333 TTD / 7 = 1.19 USD', await p.inputValue('#entryForm [name=price_in_other_currency]') === '1.19');
+  await p.selectOption('#entryForm [name=store_country]', 'TT');
+  await p.click('#btnSave'); await p.waitForTimeout(150);
+  const soap = await ev(() => records.find(r => r.product === 'Soap'));
+  check('bundle, time and other currency saved', soap.bundle_price === '25' && soap.bundle_qty === '3' && soap.sale_price === '8.3333' && soap.time === '14:35' && soap.other_currency === 'USD' && soap.price_in_other_currency === '1.19', JSON.stringify(soap).slice(0, 300));
+  check('cost per unit uses bundle sale price', soap.cost_per_unit === '8.3333');
+
+  console.log('New / Clear / Duplicate (3.17, 3.18)');
+  check('three separate buttons', await p.isVisible('#btnNew') && await p.isVisible('#btnClear') && await p.isVisible('#btnDup'));
+  check('New keeps store and date', await p.inputValue('#entryForm [name=store_name]') === 'Massy Stores' && await p.inputValue('#entryForm [name=product]') === '');
+  await p.click('#btnClear');
+  check('Clear empties the store', await p.inputValue('#entryForm [name=store_name]') === '');
+  const nBefore = await ev(() => records.length);
+  await p.click('nav [data-screen=records]'); await p.fill('#recSearch', 'Soap'); await p.waitForTimeout(100);
+  await p.locator('#recTable [data-dup]').first().click(); await p.waitForTimeout(100);
+  check('Duplicate fills a new unsaved entry dated today', await p.inputValue('#entryForm [name=product]') === 'Soap' && await p.inputValue('#entryForm [name=id]') === '' && await p.inputValue('#entryForm [name=date]') === await ev(() => todayISO()));
+  await p.fill('#entryForm [name=date]', '2026-12-12'); await p.click('#btnSave'); await p.waitForTimeout(150);
+  check('duplicate saved as another record', await ev(() => records.length) === nBefore + 1 && await ev(() => records.filter(r => r.product === 'Soap').length) === 2);
+  await ev(() => { document.querySelector('#recSearch').value = ''; });
+
+  console.log('Tooltips (3.19)');
+  check('every field and button on the Add screen has a tooltip', await ev(() => [...document.querySelectorAll('#entryForm input:not([type=hidden]):not([type=file]), #entryForm select, #entryForm textarea, #entryForm button, #entryForm label.btn')].every(e => e.title)));
+  check('number spinner fields explain themselves', await ev(() => form.quantity.title.includes('arrows')));
+  check('menu buttons have tooltips', await ev(() => [...document.querySelectorAll('nav button')].every(b => b.title)));
+
+  console.log('Google Maps links (1.3)');
+  check('parses @lat,lng', JSON.stringify(await ev(() => parseMapsUrl('https://www.google.com/maps/place/Store/@10.5167,-61.4111,17z'))) === '{"lat":10.5167,"lng":-61.4111}');
+  check('prefers !3d!4d pin', JSON.stringify(await ev(() => parseMapsUrl('https://www.google.com/maps/place/X/@10.1,-61.1,17z/data=!3m1!4b1!4m6!3m5!3d10.52!4d-61.42'))) === '{"lat":10.52,"lng":-61.42}');
+  check('parses ?q=lat,lng', JSON.stringify(await ev(() => parseMapsUrl('https://maps.google.com/?q=10.65%2C-61.5'))) === '{"lat":10.65,"lng":-61.5}');
+  await p.click('nav [data-screen=add]'); await p.fill('#fMapsUrl', 'https://www.google.com/maps/@10.6596,-61.5019,15z');
+  check('pasting a link fills lat/long', await p.inputValue('#entryForm [name=store_lat]') === '10.659600' && await p.inputValue('#entryForm [name=store_lng]') === '-61.501900');
+
+  console.log('Add a store without a product (2.11)');
+  await p.click('nav [data-screen=stores]'); await p.click('#stNew');
+  await p.fill('#stName', 'PriceSmart Chaguanas'); await p.fill('#stCity', 'Chaguanas'); await p.fill('#stShip', 'Price Plaza, Chaguanas');
+  await p.fill('#stMaps', 'https://www.google.com/maps/place/PriceSmart/@10.5139,-61.4036,17z');
+  check('store defaults to Settings country', await p.inputValue('#stCountry') === 'TT');
+  await p.click('#stSave'); await p.waitForTimeout(120);
+  check('store saved with no records', await ev(() => meta.stores['PriceSmart Chaguanas']?.lat === '10.513900' && !records.some(r => r.store_name === 'PriceSmart Chaguanas')));
+  check('store listed with Delete button', await p.locator('#stTable tr[data-st="PriceSmart Chaguanas"] [data-sact=delete]').count() === 1);
+  await p.click('nav [data-screen=add]'); await p.click('#btnClear'); await p.fill('#entryForm [name=store_name]', 'PriceSmart Chaguanas'); await p.dispatchEvent('#entryForm [name=store_name]', 'change');
+  check('choosing the store fills its address and location', await p.inputValue('#entryForm [name=store_address_city_town]') === 'Chaguanas' && await p.inputValue('#entryForm [name=store_lat]') === '10.513900');
+
+  console.log('Cheapest by country (2.12)');
+  await ev(async () => { const mk = (store, cc, cur, price) => normalise({ product: 'Rice', store_name: store, store_country: cc, currency: cur, date: '2026-12-11', price, quantity: 1, unit: 'kg' });
+    records.push(mk('Hi-Lo Kingston', 'JM', 'JMD', 300), mk('Shoppers Fair', 'JM', 'JMD', 250)); await saveData(); });
+  await p.click('nav [data-screen=list]'); await p.waitForTimeout(150);
+  const lc = await text('#lCountry');
+  check('grouped by country, store, product', lc.includes('Jamaica') && lc.includes('Trinidad & Tobago') && lc.indexOf('Jamaica') < lc.indexOf('Trinidad'), lc.slice(0, 200));
+  check('cheapest Jamaican store chosen, shown in TTD (250 JMD = 10.94 TTD)', lc.includes('Shoppers Fair') && !lc.includes('Hi-Lo') && lc.includes('TTD 10.94'), lc);
+
+  console.log('Sale colour on the graph (3.24) and categories (3.21)');
+  await p.click('nav [data-screen=history]'); await p.selectOption('#hProduct', 'paper towel|sheets'); await p.waitForTimeout(150);
+  check('discounted point drawn in its own colour', await p.locator('#hChart circle[data-sale]').count() === 1);
+  check('legend explains the colour and regular price line', (await text('#hLegend')).includes('Discounted') && (await text('#hLegend')).includes('Regular price'));
+  check('brief 3.21 categories offered', await ev(() => ['Electrical','Hardware','Plumbing','Stationery','Vehicle'].every(c => [...document.querySelectorAll('#dlCategories option')].some(o => o.value === c))));
+
+  console.log('Photos: Base64 ⇄ JPEG file (3.20)');
+  await p.click('nav [data-screen=add]'); await p.click('#btnClear');
+  const png = path.join(os.tmpdir(), 'Nutrition Label 01.png');
+  fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64'));
+  await p.setInputFiles('[data-up=product_photo_nutrition]', png); await p.waitForTimeout(300);
+  check('photo embedded as Base64 with original name kept', await ev(() => editing.images.product_photo_nutrition.startsWith('data:image/jpeg') && editing.names.product_photo_nutrition === 'Nutrition Label 01.png'));
+  const [jdl] = await Promise.all([p.waitForEvent('download'), p.click('[data-toggle=product_photo_nutrition]')]);
+  check('toggle saves a JPEG named after the original file', jdl.suggestedFilename() === 'Nutrition_Label_01.jpg', jdl.suggestedFilename());
+  check('record now refers to the JPEG file', await ev(() => editing.images.product_photo_nutrition === 'file:Nutrition_Label_01.jpg'));
+  await p.fill('#entryForm [name=product]', 'Cereal'); await p.fill('#entryForm [name=store_name]', 'Massy Stores'); await p.fill('#entryForm [name=price]', '30'); await p.fill('#entryForm [name=quantity]', '500'); await p.fill('#entryForm [name=unit]', 'g');
+  await p.click('#btnSave'); await p.waitForTimeout(150);
+  check('saved record keeps file name and image_names metadata', await ev(() => { const r = records.find(x => x.product === 'Cereal'); return r.product_photo_nutrition === 'file:Nutrition_Label_01.jpg' && JSON.parse(r.image_names).product_photo_nutrition === 'Nutrition Label 01.png'; }));
+  await ev(() => editRecord(records.find(x => x.product === 'Cereal').id));
+  await p.click('[data-toggle=product_photo_nutrition]');
+  check('toggle back embeds Base64 again', await ev(() => editing.images.product_photo_nutrition.startsWith('data:')));
+  await p.click('#btnClear');
 
   console.log('Records, delete, undo (1.4, 3.13)');
   const before = await ev(() => records.length);
@@ -139,6 +259,7 @@ function check(name, cond, detail = '') {
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnExport')]);
   check('export name is Windows-safe UTC', /^ShoppingPriceTracker_Export_\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ\.zip$/.test(dl.suggestedFilename()), dl.suggestedFilename());
   const zipPath = path.join(os.tmpdir(), 'spt-test-export.zip'); await dl.saveAs(zipPath);
+  check('ZIP holds images/ JPEG files', fs.readFileSync(zipPath).includes(Buffer.from('images/Nutrition_Label_01.jpg')));
   // Blank a brand locally, then merge the export back: the blank should be filled (3.5.2)
   await ev(() => { records.find(r => r.brand === 'Bounty').brand = ''; });
   await p.setInputFiles('#fileImport', zipPath); await p.waitForTimeout(300);
@@ -152,7 +273,7 @@ function check(name, cond, detail = '') {
   await p.setInputFiles('#fileImport', csvPath); await p.waitForTimeout(250); await p.click('#impMerge'); await p.waitForTimeout(200);
   check('old CSV imported', await ev(() => records.some(r => r.product === 'Bread')));
   check('unknown column kept on export', await ev(() => toCSV(records).split('\r\n')[0].includes('loyalty_points')));
-  check('manifest has schema_version 2', await ev(() => SCHEMA_VERSION) === 2);
+  check('manifest has schema_version 3', await ev(() => SCHEMA_VERSION) === 3);
 
   console.log('Persistence (3.2)');
   const n = await ev(() => records.length);
@@ -166,11 +287,25 @@ function check(name, cond, detail = '') {
   await p.setViewportSize({ width: 360, height: 780 });
   check('no sideways scroll at 360 px', await ev(() => document.documentElement.scrollWidth <= 361));
 
+  console.log('Copyright (6.1–6.3)');
+  check('copyright at the bottom of the page', (await text('footer.copyright')).includes('Copyright © 2026 Naresh Seegobin'));
+  check('copyright comments at start and end of file', (() => { const src = fs.readFileSync(path.resolve(__dirname, '..', 'shopping_price_checker.html'), 'utf8'); return src.slice(0, 600).includes('Copyright ©') && src.slice(-400).includes('Copyright ©'); })());
+
+  console.log('v1.0.2 baseline (brief 1.0)');
+  const bp = await ctx.newPage(); const berr = []; bp.on('pageerror', e => berr.push(e.message));
+  await bp.goto('file://' + path.resolve(__dirname, '..', 'v1.0.2', 'shopping_price_checker.html')); await bp.waitForTimeout(400);
+  check('baseline opens as version 1.0.2', await bp.evaluate(() => APP_VERSION) === '1.0.2' && (await bp.title()).includes('v1.0.2'));
+  check('baseline keeps its own data (separate storage)', await bp.evaluate(() => records.length) === 0 && await ev(() => records.length) > 0);
+  check('baseline shows the copyright footer', (await bp.textContent('footer')).includes('Copyright'));
+  check('baseline has no page errors', berr.length === 0, berr.join(' | '));
+  await bp.close();
+
   check('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
 // ============================================================================
-// FILE END: 2026-12-08T11:25:00Z
+// FILE END: 2026-12-14T17:18:55Z
+// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)
 // ============================================================================

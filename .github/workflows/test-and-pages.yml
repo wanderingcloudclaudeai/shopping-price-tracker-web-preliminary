@@ -1,9 +1,11 @@
 # ============================================================================
-# FILE START: 2026-12-08T11:45:00Z
+# FILE START: 2026-12-14T17:18:55Z
+# Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)
 # test-and-pages.yml — run the browser tests on every push / pull request
 # (brief 4.6) and publish the app to GitHub Pages from main (brief 4.8).
-# Version 1.0.3
+# Version 1.0.4
 # VERSION HISTORY
+# - 1.0.4 (2026-12-14T17:18:55Z) Also publish the v1.0.2 baseline folder at /v1.0.2/.
 # - 1.0.3 (2026-12-08T11:45:00Z) Replace actions/checkout with git clone: this
 #         repository uses SHA-256 commit IDs, which actions/checkout cannot fetch.
 # - 1.0.2 (2026-12-08T11:25:00Z) First version.
@@ -71,6 +73,8 @@ jobs:
         run: |
           mkdir _site
           cp shopping_price_checker.html index.html manifest.webmanifest sw.js icon.svg _site/
+          # v1.0.2 baseline (brief 1.0), served at /v1.0.2/ with its own storage
+          cp -r v1.0.2 _site/v1.0.2
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -78,5 +82,6 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 # ============================================================================
-# FILE END: 2026-12-08T11:45:00Z
+# FILE END: 2026-12-14T17:18:55Z
+# Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)
 # ============================================================================
