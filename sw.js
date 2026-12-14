@@ -2,7 +2,7 @@
 // FILE START: 2026-12-14T17:18:55Z
 // sw.js — service worker for offline use (brief 3.12)
 // Version 1.0.3
-// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)
+// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // VERSION HISTORY
 // - 1.0.3 (2026-12-14T17:18:55Z) New cache name; leaves the v1.0.2 baseline's cache
 //         (spt-baseline-*) alone so both versions work offline.
@@ -31,5 +31,5 @@ self.addEventListener('fetch', e => {
 });
 // ============================================================================
 // FILE END: 2026-12-14T17:18:55Z
-// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)
+// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // ============================================================================

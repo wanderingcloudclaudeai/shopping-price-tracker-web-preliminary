@@ -1,4 +1,4 @@
-<!-- FILE START: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE) -->
+<!-- FILE START: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
 # Shopping Price Tracker — Build v1.0.3 (full code)
 Prepared for WanderingCloudAI · 2026-12-14T17:18:55Z
 
@@ -29,7 +29,7 @@ Prepared for WanderingCloudAI · 2026-12-14T17:18:55Z
 | 4.10 Data format version | ✅ schema_version 3 | ZIP manifest, XML |
 | 4.11 Accessible screens | ✅ 44 px targets, linked labels, 360 px | all screens |
 | 6.1–6.3 Copyright | ✅ comments at start and end of every file, page footer | all files |
-| 6.4 Ownership | ⚠️ LICENSE still says MIT, wanderingcloudclaudeai — owner to decide | LICENSE |
+| 6.4 Ownership | ✅ LICENSE: All rights reserved, Naresh Seegobin (2026-12-14T17:48:07Z) | LICENSE |
 
 ## Full code — shopping_price_checker.html v1.0.3
 ```html
@@ -40,7 +40,7 @@ Prepared for WanderingCloudAI · 2026-12-14T17:18:55Z
   Shopping Price Tracker — single-file HTML web app
   File name: shopping_price_checker.html (brief 3.7)
   Version: 1.0.3   ·   Data schema version: 3
-  Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)
+  Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
   ============================================================================
   VERSION HISTORY
   - 1.0.3 (2026-12-14T17:18:55Z) Brief v1.0.3:
@@ -85,7 +85,7 @@ Prepared for WanderingCloudAI · 2026-12-14T17:18:55Z
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f6feb">
-<meta name="copyright" content="Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)">
+<meta name="copyright" content="Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Shopping Price Tracker</title>
@@ -548,7 +548,7 @@ Prepared for WanderingCloudAI · 2026-12-14T17:18:55Z
   </div>
 </section>
 </main>
-<footer class="copyright">Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)</footer>
+<footer class="copyright">Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)</footer>
 
 <!-- Pickers shared by inputs -->
 <datalist id="dlProducts"></datalist><datalist id="dlBrands"></datalist><datalist id="dlStores"></datalist>
@@ -587,7 +587,7 @@ Prepared for WanderingCloudAI · 2026-12-14T17:18:55Z
 // ============================================================================
 // Shopping Price Tracker — application script
 // Version 1.0.3 — 2026-12-14T17:18:55Z (see version history at top of file)
-// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)
+// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // ============================================================================
 'use strict';
 const APP_VERSION = '1.0.3';
@@ -2106,7 +2106,7 @@ function linkLabels() {
 // ============================================================================
 // Start-up
 // ============================================================================
-const COPYRIGHT = 'Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)';
+const COPYRIGHT = 'Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)';
 function refreshAll() { refreshPickers(); setStatus(); if (currentScreen !== 'add' && currentScreen !== 'settings') renderScreen(currentScreen); }
 (async function init() {
   loadSettings(); linkLabels();
@@ -2119,12 +2119,12 @@ function refreshAll() { refreshPickers(); setStatus(); if (currentScreen !== 'ad
 })();
 // ============================================================================
 // END OF SCRIPT — Version 1.0.3 — 2026-12-14T17:18:55Z
-// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)
+// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // ============================================================================
 </script>
 </body>
 </html>
-<!-- FILE END: 2026-12-14T17:18:55Z — shopping_price_checker.html v1.0.3 · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE) -->
+<!-- FILE END: 2026-12-14T17:18:55Z — shopping_price_checker.html v1.0.3 · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
 ```
 
-<!-- FILE END: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE) -->
+<!-- FILE END: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->

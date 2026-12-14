@@ -2,7 +2,7 @@
 // FILE START: 2026-12-14T17:18:55Z
 // tests/e2e.test.js — automated browser tests for shopping_price_checker.html
 // Version 1.0.3  (brief 4.6: run before every upload)
-// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)
+// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // Run:  node tests/e2e.test.js        (needs the "playwright" package + Chromium)
 // VERSION HISTORY
 // - 1.0.3 (2026-12-14T17:18:55Z) Brief v1.0.3: currency codes (TTD), bundles, time,
@@ -307,5 +307,5 @@ function check(name, cond, detail = '') {
 })().catch(e => { console.error(e); process.exit(1); });
 // ============================================================================
 // FILE END: 2026-12-14T17:18:55Z
-// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)
+// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // ============================================================================

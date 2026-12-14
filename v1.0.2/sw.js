@@ -1,7 +1,7 @@
 // ============================================================================
 // FILE START: 2026-12-08T11:25:00Z
 // v1.0.2/sw.js — baseline copy (2026-12-14T17:10:00Z); only touches caches named spt-baseline-*
-// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)
+// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // Version 1.0.2
 // VERSION HISTORY
 // - 1.0.2 (2026-12-08T11:25:00Z) First version: caches the app shell; network first
@@ -30,4 +30,4 @@ self.addEventListener('fetch', e => {
 // ============================================================================
 // FILE END: 2026-12-08T11:25:00Z
 // ============================================================================
-// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE)
+// Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)

@@ -1,4 +1,4 @@
-<!-- FILE START: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE) -->
+<!-- FILE START: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
 # Brief proposals — v1.0.3
 Prepared for WanderingCloudAI · 2026-12-14T17:18:55Z
 
@@ -70,4 +70,4 @@ Brief wording: "List every online service the app calls, what is sent, and what 
 Purpose: match 6.4 (full ownership to transfer to a company).
 Brief wording: "The licence file states the copyright owner and terms agreed by the owner; contributors assign rights to the owner."
 
-<!-- FILE END: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · Developed with AI assistance from Claude (Anthropic) · MIT License (see LICENSE) -->
+<!-- FILE END: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
