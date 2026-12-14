@@ -1,6 +1,33 @@
-<!-- FILE START: 2026-12-08T11:45:00Z -->
+<!-- FILE START: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
 # Changelog
 All times are UTC (ISO 8601). Brief = "Shopping-Price-Tracker-ProjectSpecifications-Brief-[AlwaysUpdated]".
+
+## Licence change — 2026-12-14T17:48:07Z
+- `LICENSE`: replaced the MIT License with "All rights reserved, Naresh Seegobin" (brief 6.4). The copyright notice in every file and page footer now reads "All rights reserved" in place of "MIT License". `package.json` licence is `UNLICENSED` (npm's term for proprietary). No change to how the app works.
+
+## 1.0.3 — 2026-12-14T17:18:55Z (brief v1.0.3)
+### Baseline
+- **1.0** v1.0.2 copied to `v1.0.2/` and published at `/v1.0.2/`. It uses its own IndexedDB (`spt-v102`), settings key and offline cache, so it can't mix with current data.
+### Added
+- **1.3** New fields: `product_photo_nutrition`, `product_photo_ingredients`, `product_photo_additional`, `barcode_photo_storebarcode`, `image_names`, `store_address_city_town`, `store_address_shipping`, `store_country`, `store_address_receipt`, `bundle_price`, `bundle_qty`, `bundle_discount`, `price_in_other_currency`, `other_currency`, `time`. A Google Maps link fills `store_lat`/`store_lng`.
+- **2.11** Stores screen form: add or edit a store without a product (address, country, Maps link or geotag); Delete for stores with no records.
+- **2.12** List screen "Cheapest by country": country → store → product, with the price in the home currency.
+- **3.15/3.25/3.26** Currencies stored as ISO codes. Settings lists every currency (code, name, symbol, countries) with checkboxes; TTD is ticked by default. Ticked currencies fill the product page lists. "Show price paid in" converts the price.
+- **3.17/3.18** New / Clear / Duplicate buttons. Duplicate also appears on Records rows and on the past-prices panel.
+- **3.19** Tooltips on every field, button and number spinner.
+- **3.20** Per-photo toggle between embedded Base64 and a JPEG file named after the original file.
+- **3.21** Category list from the brief.
+- **3.22/3.23** Bundle deals: sale price = bundle price ÷ bundle quantity; `$` or `%` discount fills the bundle price; savings shown.
+- **3.24** Sale and bundle prices drawn in orange on History and Compare, with a dashed "regular price" line.
+- **3.27** Settings button that builds `currency_converter.csv` from internet rates (overwrites the chosen file each time); a button to load one; optional live rates.
+- **3.28** Default country in Settings (Trinidad & Tobago), with "Detect from my location".
+- **6.1–6.3** Copyright notice in comments at the start and end of every file, and at the bottom of every page.
+- **4.6** Tests: 97 checks, including a smoke test of the v1.0.2 baseline.
+### Changed
+- `schema_version` 3. Older files load unchanged; a `$` currency becomes the home currency code.
+- Money is shown with its currency code, e.g. `TTD 21.99`.
+- Spending can be split by country.
+- `sw.js` keeps the baseline's offline cache; the workflow publishes `v1.0.2/`.
 
 ## Workflow fix — 2026-12-08T11:45:00Z
 - GitHub Actions: replaced `actions/checkout` with `git clone`, because this repository uses SHA-256 commit IDs, which `actions/checkout` cannot fetch. The app itself is unchanged.
@@ -37,4 +64,4 @@ All times are UTC (ISO 8601). Brief = "Shopping-Price-Tracker-ProjectSpecificati
 
 ## 1.0.0 — 2026-12-08T02:30:00Z
 - First build: add/edit, records, price history graph, store comparison, period comparisons, CSV/XML data file, ZIP export/import with merge, Google Drive / OneDrive backup.
-<!-- FILE END: 2026-12-08T11:45:00Z -->
+<!-- FILE END: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->

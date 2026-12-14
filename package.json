@@ -1,6 +1,6 @@
 {
   "name": "shopping-price-tracker-web",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Shopping Price Tracker — single-file HTML app (shopping_price_checker.html)",
   "scripts": {
@@ -8,5 +8,8 @@
   },
   "devDependencies": {
     "playwright": "^1.49.0"
-  }
+  },
+  "author": "Naresh Seegobin (www.nareshseegobin.com)",
+  "license": "UNLICENSED",
+  "_copyright": "Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)"
 }
