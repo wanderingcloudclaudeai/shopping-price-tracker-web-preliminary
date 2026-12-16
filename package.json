@@ -1,10 +1,12 @@
 {
   "name": "shopping-price-tracker-web",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Shopping Price Tracker — single-file HTML app (shopping_price_checker.html)",
   "scripts": {
-    "test": "node tests/e2e.test.js"
+    "test": "node tests/e2e.test.js",
+    "checksums": "node tools/checksums.js",
+    "checksums:check": "node tools/checksums.js --check"
   },
   "devDependencies": {
     "playwright": "^1.49.0"
