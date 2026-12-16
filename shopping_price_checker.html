@@ -1,13 +1,25 @@
 <!DOCTYPE html>
 <!--
   ============================================================================
-  FILE START: 2026-12-14T17:18:55Z
+  FILE START: 2026-12-16T17:21:27Z
   Shopping Price Tracker — single-file HTML web app
   File name: shopping_price_checker.html (brief 3.7)
-  Version: 1.0.3   ·   Data schema version: 3
+  Version: 1.0.4   ·   Data schema version: 3 (unchanged)
   Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
   ============================================================================
   VERSION HISTORY
+  - 1.0.4 (2026-12-16T17:21:27Z) Brief v1.0.4:
+          * 1.0  v1.0.3 kept as a second baseline at /v1.0.3/ (own storage)
+          * 2.13 View button before Edit: every field and all photos, large
+          * 2.14 Cancel button while editing a record
+          * 3.29 Settings: how to uninstall and go back to the web address
+          * 3.30 Records: tick boxes, select all/none (filtered), save the
+                 photos of ticked records to a folder, named with a short
+                 description (underscores for spaces)
+          * 4.12 app name and version under the copyright line in the footer
+          * 10.1 alerts at exactly the threshold (tolerance 1e-9)
+          * 10.2 import accepts only .csv, .xml and .zip
+          * 10.3 a failed sign-in script tag is removed so a retry can work
   - 1.0.3 (2026-12-14T17:18:55Z) Brief v1.0.3:
           * 1.0  v1.0.2 kept as a baseline at /v1.0.2/ (own storage)
           * 1.3  new fields: nutrition / ingredients / additional photos, store
@@ -119,6 +131,7 @@
   #toast.show { opacity:.96; } #toast.action { pointer-events:auto; }
   #toast button { background:none; border:1px solid var(--bg); color:var(--bg); border-radius:6px; padding:6px 10px; min-height:36px; cursor:pointer; font:inherit; }
   iframe.map { width:100%; height:320px; border:1px solid var(--line); border-radius:8px; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   footer.copyright { text-align:center; font-size:12px; color:var(--muted); padding:16px 14px 70px; }
 </style>
 </head>
@@ -214,6 +227,7 @@
       <button class="btn" type="button" id="btnNew">🆕 New</button>
       <button class="btn" type="button" id="btnClear">🧹 Clear</button>
       <button class="btn" type="button" id="btnDup">⧉ Duplicate</button>
+      <button class="btn" type="button" id="btnCancel" hidden>✖ Cancel editing</button>
       <button class="btn danger" type="button" id="btnDelete" hidden>🗑 Delete</button>
     </div>
     <p class="muted">Fields marked * are required. Blanks (e.g. brand) can be filled in later from Records.</p>
@@ -265,6 +279,11 @@
         <option value="incomplete">Missing fields only</option>
         <option value="alerts">With alerts only</option>
       </select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="recSelAll" type="button">☑ Select all shown</button>
+      <button class="btn" id="recSaveImgs" type="button" disabled>🖼 Save photos of ticked (0)</button>
+      <span class="muted" id="recSelInfo" aria-live="polite"></span>
     </div>
     <p class="muted" id="recCount"></p>
     <div class="tablewrap"><table id="recTable"></table></div>
@@ -500,9 +519,22 @@
     <p class="muted">OneDrive redirect URI to register (SPA platform): <code id="sRedirect"></code></p>
   </div>
   <div class="row"><button class="btn primary" id="btnSaveSettings">Save settings</button><button class="btn" id="btnInstall" hidden>📲 Install app</button></div>
+  <div class="card" style="margin-top:14px" id="installCard">
+    <h2>Installed app</h2>
+    <p class="muted" id="installState"></p>
+    <p class="muted">Web address: <a id="appUrl" target="_blank" rel="noopener"></a> — your data stays in this browser either way.</p>
+    <details><summary style="cursor:pointer; min-height:32px">How to uninstall and go back to the web address</summary>
+      <ul class="muted" style="padding-left:18px">
+        <li><b>Android (Chrome):</b> long-press the app icon → App info → Uninstall, or Chrome menu ⋮ → the app's name → Uninstall.</li>
+        <li><b>iPhone / iPad (Safari):</b> long-press the icon → Remove App → Delete from Home Screen.</li>
+        <li><b>Windows / Mac / ChromeOS (Chrome or Edge):</b> in the app window open the ⋮ / … menu → "Uninstall Shopping Price Tracker"; or open chrome://apps (edge://apps), right-click the app → Remove.</li>
+        <li>Then open the web address above in the browser. Data saved in the browser is kept unless you also choose to clear site data; export a ZIP first to be safe.</li>
+      </ul></details>
+    <div class="row" style="margin-top:8px"><a class="btn" id="btnOpenWeb" target="_blank" rel="noopener">🌐 Open in the browser</a></div>
+  </div>
   <div class="card" style="margin-top:14px">
     <h2>About</h2>
-    <p class="muted">shopping_price_checker.html · version <span id="appVersion"></span> · data schema <span id="schemaVersion"></span> · <a href="v1.0.2/shopping_price_checker.html">open the v1.0.2 baseline</a> (separate data)</p>
+    <p class="muted">shopping_price_checker.html · version <span id="appVersion"></span> · data schema <span id="schemaVersion"></span> · baselines (separate data): <a href="v1.0.3/shopping_price_checker.html">v1.0.3</a> · <a href="v1.0.2/shopping_price_checker.html">v1.0.2</a></p>
     <ul class="muted" style="margin:0; padding-left:18px">
       <li>Cost per unit uses the sale price when one is entered (brief 5.1). A bundle sets the sale price to bundle price ÷ bundle quantity (3.23).</li>
       <li>Prices are grouped by product name plus unit type, so per-sheet and per-roll prices are not mixed (5.2). Grams/kilograms/ounces/pounds count as one type, shown per 100 g; millilitres/litres/fluid ounces as one type, shown per 100 ml.</li>
@@ -513,7 +545,8 @@
   </div>
 </section>
 </main>
-<footer class="copyright">Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)</footer>
+<footer class="copyright"><div>Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)</div>
+  <div id="footerVersion">Shopping Price Tracker · version 1.0.4</div></footer>
 
 <!-- Pickers shared by inputs -->
 <datalist id="dlProducts"></datalist><datalist id="dlBrands"></datalist><datalist id="dlStores"></datalist>
@@ -540,6 +573,12 @@
   <div class="row" style="justify-content:flex-end"><button class="btn" id="scanClose">Close</button></div>
 </dialog>
 
+<dialog id="viewDialog" aria-labelledby="viewTitle" style="max-width:760px">
+  <div class="row" style="justify-content:space-between"><h3 id="viewTitle" style="margin:0">Record</h3><button class="btn" id="viewClose" type="button">✕ Close</button></div>
+  <div id="viewBody" style="max-height:70vh; overflow:auto; margin-top:8px"></div>
+  <div class="row" style="justify-content:flex-end; margin-top:10px"><button class="btn" id="viewDup" type="button">⧉ Duplicate</button><button class="btn primary" id="viewEdit" type="button">✏ Edit</button></div>
+</dialog>
+
 <dialog id="cloudDialog" aria-labelledby="cloudTitle">
   <h3 id="cloudTitle" style="margin-top:0">Pick a backup</h3>
   <div id="cloudList" style="max-height:50vh; overflow:auto"></div>
@@ -551,11 +590,11 @@
 <script>
 // ============================================================================
 // Shopping Price Tracker — application script
-// Version 1.0.3 — 2026-12-14T17:18:55Z (see version history at top of file)
+// Version 1.0.4 — 2026-12-16T17:21:27Z (see version history at top of file)
 // Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // ============================================================================
 'use strict';
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.0.4';
 const SCHEMA_VERSION = 3;   // brief 4.10 — bump when record fields change
 
 // ---- Record schema: brief 1.3 fields plus additions ----
@@ -907,7 +946,7 @@ async function showSettings() {
   $('#sGClient').value = settings.gClient || ''; $('#sGFolder').value = settings.gFolder || '';
   $('#sMsClient').value = settings.msClient || ''; $('#sMsFolder').value = settings.msFolder || 'ShoppingPriceTracker';
   $('#sRedirect').textContent = redirectUri(); $('#appVersion').textContent = APP_VERSION; $('#schemaVersion').textContent = SCHEMA_VERSION;
-  renderCurrencyList(); ratesInfo();
+  renderCurrencyList(); ratesInfo(); renderInstallInfo();
 }
 $('#sEmail').addEventListener('input', async e => $('#sUserId').value = await computeUserId(e.target.value));
 // Choosing a country ticks its currency
@@ -1152,16 +1191,24 @@ function resetForm(keep = {}) {
   form.user_email.value = form.user_email.value || settings.email || '';
   form.user_id.value = settings.userId || '';
   $('#formTitle').textContent = 'Add product price';
-  $('#btnDelete').hidden = true; $('#btnSave').textContent = '💾 Save';
+  $('#btnDelete').hidden = true; $('#btnCancel').hidden = true; $('#btnSave').textContent = '💾 Save';
   updateCPU(); renderQuickHistory();
 }
 function editRecord(id) {
   const r = records.find(x => x.id === id); if (!r) return;
   setFormValues(r);
   $('#formTitle').textContent = 'Edit record'; $('#btnSave').textContent = '💾 Save changes';
-  $('#btnDelete').hidden = false;
+  $('#btnDelete').hidden = false; $('#btnCancel').hidden = false;
   show('add'); updateCPU(); renderQuickHistory();
+  editSnapshot = JSON.stringify(formRecord());
 }
+// Cancel editing (brief 2.14): discard unsaved changes and go back to Records
+let editSnapshot = '';
+function cancelEdit() {
+  if (JSON.stringify(formRecord()) !== editSnapshot && !confirm('Discard the changes to this record?')) return;
+  resetForm(); show('records'); toast('Editing cancelled — no changes saved');
+}
+$('#btnCancel').onclick = cancelEdit;
 // Duplicate (brief 3.17, 3.18): a copy of the entry as a new, unsaved record dated today
 function duplicateValues(src) {
   const v = { ...src }; ['id','receipt_id','created_at','updated_at','time'].forEach(k => delete v[k]); v.date = todayISO(); return v;
@@ -1251,14 +1298,16 @@ $('#btnGeo').onclick = () => geotag((la, ln) => { form.store_lat.value = la.toFi
 // Price alerts (2.6) and shrinkflation (2.7)
 // ============================================================================
 function alertsFor(r) {
-  const out = [], s = stdCost(r); if (s == null || !r.date) return out;
+  const out = [];
+  const s = stdCost(r); if (s == null || !r.date) return out;
+  const EPS = 1e-9;   // brief 10.1: a change of exactly the threshold still alerts (floating-point tolerance)
   const k = productKey(r), t = Date.parse(r.date), pct = alertPct();
   const target = num(meta.targets[k]);
   const prev = records.filter(x => x.id !== r.id && productKey(x) === k && x.date && Date.parse(x.date) <= t && Date.parse(x.date) > t - 90*864e5).map(stdCost).filter(v => v != null);
   const avg = prev.length ? prev.reduce((a,b) => a+b, 0) / prev.length : null;
-  if (target != null && s <= target) out.push({ cls:'good', text:`At or below target (${fmtUnit(target)})` });
-  else if (avg != null && s <= avg * (1 - pct)) out.push({ cls:'good', text:`Good price: ${pctText(s, avg)} vs 90-day average` });
-  if (avg != null && s >= avg * (1 + pct)) out.push({ cls:'bad', text:`Price rise: ${pctText(s, avg)} vs 90-day average` });
+  if (target != null && s <= target + EPS) out.push({ cls:'good', text:`At or below target (${fmtUnit(target)})` });
+  else if (avg != null && s <= avg * (1 - pct) + EPS) out.push({ cls:'good', text:`Good price: ${pctText(s, avg)} vs 90-day average` });
+  if (avg != null && s >= avg * (1 + pct) - EPS) out.push({ cls:'bad', text:`Price rise: ${pctText(s, avg)} vs 90-day average` });
   const sh = shrinkFor(r); if (sh) out.push({ cls:'', text:`Pack size reduced: ${sh.oldQty} → ${sh.newQty} ${r.unit} (real cost ${pctText(sh.newStd, sh.oldStd)})` });
   return out;
 }
@@ -1364,8 +1413,10 @@ function renderRecords() {
     .map(r => ({ r, al: alertsFor(r) })).filter(x => mode !== 'alerts' || x.al.length)
     .sort((a,b) => (b.r.date + b.r.time).localeCompare(a.r.date + a.r.time) || b.r.updated_at.localeCompare(a.r.updated_at));
   $('#recCount').textContent = `${list.length} of ${records.length} records` + (list.length > 500 ? ' (first 500 shown)' : '');
-  $('#recTable').innerHTML = '<tr><th></th><th>Date</th><th>Product</th><th>Store</th><th class="num">Price</th><th class="num">Size</th><th class="num">Std cost</th><th></th></tr>' +
+  recShown = list.slice(0, 500).map(x => x.r.id);
+  $('#recTable').innerHTML = '<tr><th><span class="sr-only">Select</span></th><th></th><th>Date</th><th>Product</th><th>Store</th><th class="num">Price</th><th class="num">Size</th><th class="num">Std cost</th><th></th></tr>' +
     list.slice(0, 500).map(({ r, al }) => { const src = imgSrc(r.product_photo); return `<tr>
+      <td><input type="checkbox" data-sel="${r.id}" ${recSelected.has(r.id) ? 'checked' : ''} aria-label="Select ${esc(r.product)} ${esc(r.date)}" title="Tick to include this record's photos when saving"></td>
       <td>${src ? `<img src="${src}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:5px">` : ''}</td>
       <td>${esc(r.date)}${r.time ? `<div class="muted">${esc(r.time)}</div>` : ''}${r.receipt_id ? ' <span title="From a receipt">🧾</span>' : ''}</td>
       <td>${esc(r.product)}<div class="muted">${esc([r.brand, r.category, r.tags].filter(Boolean).join(' · '))}</div>
@@ -1374,14 +1425,90 @@ function renderRecords() {
       <td class="num">${money(num(r.price), curOf(r))}${isDiscounted(r) ? `<div style="color:var(--sale)">${money(num(r.sale_price), curOf(r))} ${r.bundle_qty ? `(bundle ${esc(r.bundle_qty)})` : 'sale'}</div>` : ''}${r.qty_bought ? `<div class="muted">× ${esc(r.qty_bought)}</div>` : ''}</td>
       <td class="num">${esc(r.quantity)} ${esc(r.unit)}</td>
       <td class="num">${fmtUnit(stdCost(r))}<div class="muted">per ${esc(unitInfo(r.unit).per)}</div></td>
-      <td><div class="row" style="flex-wrap:nowrap"><button class="btn small" data-edit="${r.id}">Edit</button><button class="btn small" data-dup="${r.id}">⧉ Duplicate</button></div></td></tr>`; }).join('');
-  applyTips($('#recTable'));
+      <td><div class="row" style="flex-wrap:nowrap"><button class="btn small" data-view="${r.id}">👁 View</button><button class="btn small" data-edit="${r.id}">Edit</button><button class="btn small" data-dup="${r.id}">⧉ Duplicate</button></div></td></tr>`; }).join('');
+  applyTips($('#recTable')); updateSelUI();
 }
 $('#recSearch').oninput = renderRecords; $('#recFilter').onchange = renderRecords;
 $('#recTable').onclick = e => {
-  const b = e.target.closest('[data-edit]'), d = e.target.closest('[data-dup]');
-  if (b) editRecord(b.dataset.edit); if (d) duplicateIntoForm(records.find(r => r.id === d.dataset.dup));
+  const b = e.target.closest('[data-edit]'), d = e.target.closest('[data-dup]'), v = e.target.closest('[data-view]');
+  if (v) viewRecord(v.dataset.view); if (b) editRecord(b.dataset.edit); if (d) duplicateIntoForm(records.find(r => r.id === d.dataset.dup));
 };
+// ---- Select records and save their photos to a folder (brief 3.30) ----
+const recSelected = new Set(); let recShown = [];
+$('#recTable').addEventListener('change', e => { const id = e.target.dataset.sel; if (!id) return; e.target.checked ? recSelected.add(id) : recSelected.delete(id); updateSelUI(); });
+function updateSelUI() {
+  for (const id of [...recSelected]) if (!records.some(r => r.id === id)) recSelected.delete(id);
+  const all = recShown.length && recShown.every(id => recSelected.has(id)), n = recSelected.size;
+  $('#recSelAll').textContent = all ? '☐ Select none' : '☑ Select all shown';
+  const imgs = n ? selectedImages().length : 0;
+  $('#recSaveImgs').textContent = `🖼 Save photos of ticked (${n})`; $('#recSaveImgs').disabled = !n;
+  $('#recSelInfo').textContent = n ? `${n} record(s) ticked · ${imgs} photo(s)` : '';
+}
+$('#recSelAll').onclick = () => {
+  const all = recShown.length && recShown.every(id => recSelected.has(id));
+  recShown.forEach(id => all ? recSelected.delete(id) : recSelected.add(id)); renderRecords();
+};
+// Short description for a file name: product_brand_store_date_photo-type, underscores for spaces
+const descPart = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9.-]+/g, '_').replace(/^_+|_+$/g, '');
+function imageFileName(r, field) {
+  const label = IMAGE_FIELDS.find(f => f[0] === field)[1];
+  return [r.product, r.brand, r.store_name, r.date, label].map(descPart).filter(Boolean).join('_').slice(0, 120) + '.jpg';
+}
+function selectedImages() {
+  const out = [], used = new Set();
+  for (const r of records.filter(x => recSelected.has(x.id))) for (const [f] of IMAGE_FIELDS) {
+    const v = r[f]; if (!v) continue; const src = imgSrc(v);
+    const base = imageFileName(r, f).slice(0, -4); let name = base + '.jpg', i = 2; while (used.has(name)) name = `${base}_${i++}.jpg`; used.add(name);
+    out.push({ name, src, missing: !src });
+  }
+  return out;
+}
+$('#recSaveImgs').onclick = async () => {
+  const list = selectedImages(), ok = list.filter(x => !x.missing), miss = list.length - ok.length;
+  if (!ok.length) return toast(list.length ? 'The photos of the ticked records are JPEG files that are not on this device' : 'The ticked records have no photos');
+  try {
+    if ('showDirectoryPicker' in window) {
+      // The folder picker lets you browse to a folder or make a new one
+      const dir = await showDirectoryPicker({ id: 'spt-photos', mode: 'readwrite', startIn: 'pictures' });
+      for (const x of ok) { const fh = await dir.getFileHandle(x.name, { create: true }); const w = await fh.createWritable(); await w.write(dataUrlToBlob(x.src)); await w.close(); }
+      toast(`Saved ${ok.length} photo(s) to "${dir.name}"` + (miss ? ` · ${miss} not on this device` : ''), 5000);
+    } else {
+      // Browsers without a folder picker get one ZIP of the photos
+      const files = []; for (const x of ok) files.push({ name: x.name, data: new Uint8Array(await dataUrlToBlob(x.src).arrayBuffer()) });
+      download(makeZip(files), `ShoppingPriceTracker_Photos_${fileStamp()}.zip`);
+      toast(`This browser cannot pick a folder — ${ok.length} photo(s) downloaded as a ZIP` + (miss ? ` · ${miss} not on this device` : ''), 6000);
+    }
+  } catch (e) { if (e.name !== 'AbortError') toast('Could not save the photos: ' + e.message, 5000); }
+};
+
+// ============================================================================
+// View one record (brief 2.13): every field and every photo, large
+// ============================================================================
+const VIEW_GROUPS = [['Product', ['product','brand','category','tags','barcode_value','quantity','unit']],
+  ['Price', ['price','currency','sale_price','bundle_price','bundle_qty','bundle_discount','cost_per_unit','qty_bought','other_currency','price_in_other_currency']],
+  ['Store and time', ['store_name','store_address_city_town','store_country','store_address_shipping','store_address_receipt','store_lat','store_lng','date','time']],
+  ['Other', ['user_email','user_id','receipt_id','notes','created_at','updated_at','id']]];
+const fieldLabel = f => ({ store_country:'Country', store_address_city_town:'City / town', store_address_shipping:'Shipping address', store_address_receipt:'Address on receipt',
+  store_lat:'Latitude', store_lng:'Longitude', qty_bought:'Packs bought', other_currency:'Shown in', price_in_other_currency:'Price in other currency', barcode_value:'Barcode' }[f] || (f[0].toUpperCase() + f.slice(1)).replace(/_/g, ' '));
+let viewingId = null;
+function viewRecord(id) {
+  const r = records.find(x => x.id === id); if (!r) return; viewingId = id;
+  let names = {}; try { names = JSON.parse(r.image_names || '{}') || {}; } catch {}
+  const val = f => f === 'store_country' ? countryName(r[f]) : ['price','sale_price','bundle_price'].includes(f) && r[f] !== '' ? money(num(r[f]), curOf(r)) : r[f];
+  $('#viewTitle').textContent = `${r.product}${r.brand ? ' · ' + r.brand : ''}`;
+  const photos = IMAGE_FIELDS.filter(([f]) => r[f]).map(([f, label]) => { const src = imgSrc(r[f]);
+    return `<figure style="margin:0"><figcaption class="muted">${esc(label)}${names[f] ? ' · ' + esc(names[f]) : ''}</figcaption>
+      ${src ? `<a href="${src}" target="_blank" rel="noopener" title="Open full size"><img src="${src}" alt="${esc(label)} photo of ${esc(r.product)}" style="width:100%; max-height:260px; object-fit:contain; border:1px solid var(--line); border-radius:8px; background:var(--bg)"></a>`
+        : `<p class="muted">JPEG file ${esc(r[f].slice(5))} is not on this device.</p>`}</figure>`; }).join('');
+  $('#viewBody').innerHTML = (photos ? `<h3 style="margin-top:0">Photos</h3><div class="imgslots" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${photos}</div>` : '<p class="muted">No photos for this record.</p>') +
+    (bundleText(r) ? `<p style="color:var(--sale)">${esc(bundleText(r))}</p>` : '') + badges(alertsFor(r)) +
+    VIEW_GROUPS.map(([g, fs]) => `<h3>${g}</h3><table>${fs.filter(f => r[f] !== '' && r[f] != null).map(f => `<tr><th style="width:40%">${esc(fieldLabel(f))}</th><td>${esc(val(f))}</td></tr>`).join('')}</table>`).join('') +
+    `<p class="muted">Standard cost: ${fmtUnit(stdCost(r))} per ${esc(unitInfo(r.unit).per)}</p>`;
+  $('#viewDialog').showModal(); $('#viewClose').focus();
+}
+$('#viewClose').onclick = () => $('#viewDialog').close();
+$('#viewEdit').onclick = () => { $('#viewDialog').close(); editRecord(viewingId); };
+$('#viewDup').onclick = () => { $('#viewDialog').close(); duplicateIntoForm(records.find(r => r.id === viewingId)); };
 $('#btnBulk').onclick = async () => {
   const k = $('#bulkProduct').value, f = $('#bulkField').value, v = $('#bulkValue').value.trim();
   if (!k || !v) return toast('Pick a product and type a value');
@@ -1832,6 +1959,7 @@ $('#btnLinkNew').onclick = async () => {
 };
 $('#btnLinkOpen').onclick = async () => {
   try { const [h] = await showOpenFilePicker({ types: pickerTypes });
+    if (!/\.(csv|xml)$/i.test(h.name)) return toast('Only a .csv or .xml file can be linked as the data file', 5000);
     const text = await (await h.getFile()).text();
     const incoming = text.trim() ? (h.name.toLowerCase().endsWith('.xml') ? parseXML(text) : parseCSV(text)) : [];
     if (records.length && incoming.length) { pendingImport = { records: incoming, linkHandle: h }; openImportDialog(`"${h.name}" has ${incoming.length} records; you have ${records.length} now.`); }
@@ -1857,11 +1985,15 @@ async function parseImport(name, buf) {
     const images = {}; for (const [k, v] of Object.entries(files)) if (k.startsWith('images/') && v.length) images[k.slice(7)] = await blobToDataUrl(new Blob([v], { type: 'image/jpeg' }));
     return { records: recs, meta: m, images };
   }
+  if (!importable(n)) throw new Error('only .csv, .xml and .zip files can be imported');
   const text = dec.decode(buf);
   return { records: n.endsWith('.xml') ? parseXML(text) : parseCSV(text), meta: null, images: {} };
 }
 async function addImages(images) { let n = 0; for (const [k, v] of Object.entries(images || {})) if (!imgCache.has(k)) { imgCache.set(k, v); n++; } if (n) await saveImages(); }
+const IMPORT_TYPES = ['.csv', '.xml', '.zip'];   // brief 10.2: anything else is refused
+const importable = name => IMPORT_TYPES.some(x => String(name).toLowerCase().endsWith(x));
 async function importData(name, buf) {
+  if (!importable(name)) return toast(`"${name}" was not imported: only .csv, .xml and .zip files can be imported`, 5000);
   try {
     const imp = await parseImport(name, buf);
     if (!records.length) { await takeDailySnapshot(); records = imp.records; if (imp.meta) meta = imp.meta; await addImages(imp.images); await saveData(); return toast(`Imported ${imp.records.length} records`); }
@@ -1916,7 +2048,16 @@ $('#impMerge').onclick = () => finishImport('merge'); $('#impOverwrite').onclick
 // ============================================================================
 function redirectUri() { return location.origin + location.pathname; }
 const info = t => $('#backupInfo').textContent = t;
-function loadScript(src) { return new Promise((res, rej) => { if ([...document.scripts].some(s => s.src === src)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.append(s); }); }
+// Brief 10.3: a script that fails to load is removed, so the next try loads it again
+function loadScript(src) { return new Promise((res, rej) => {
+  const old = [...document.scripts].find(s => s.src === src);
+  if (old && old.dataset.loaded === '1') return res();
+  if (old && old.dataset.loading === '1') { old.addEventListener('load', res, { once: true }); old.addEventListener('error', () => rej(new Error('Could not load ' + src)), { once: true }); return; }
+  old?.remove();
+  const s = document.createElement('script'); s.src = src; s.dataset.loading = '1';
+  s.onload = () => { s.dataset.loaded = '1'; delete s.dataset.loading; res(); };
+  s.onerror = () => { s.remove(); rej(new Error('Could not load ' + src + ' — check the connection and try again')); };
+  document.head.append(s); }); }
 let gTok = null, gExp = 0;
 async function googleToken() {
   if (gTok && Date.now() < gExp) return gTok;
@@ -2021,6 +2162,15 @@ $('#btnShare').onclick = async () => {
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#btnInstall').hidden = false; });
 $('#btnInstall').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#btnInstall').hidden = true; };
+// Brief 3.29: show whether the app runs installed, and the web address to go back to
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches || navigator.standalone === true;
+function renderInstallInfo() {
+  const url = location.href.split(/[?#]/)[0];
+  $('#appUrl').href = $('#btnOpenWeb').href = url; $('#appUrl').textContent = url;
+  $('#installState').textContent = isInstalled() ? 'Running as an installed app. To go back to the website, uninstall it (steps below) or use "Open in the browser".'
+    : 'Running in the browser' + (installEvt ? ' — "Install app" above adds it to your device.' : '.');
+}
+window.addEventListener('appinstalled', () => { toast('App installed'); renderInstallInfo(); });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e));
 window.addEventListener('online', () => maybeLiveRates());
 
@@ -2050,6 +2200,9 @@ const TIPS = {
   sCurrency:'Your home currency, used for totals and conversions.', sCountry:'Your default country; new stores use it.', sGenRates:'Get current rates from the internet and save currency_converter.csv (replaces the previous file).',
   sLoadRates:'Use rates from a currency_converter.csv file on this device.', sLiveRates:'When online, refresh exchange rates automatically.', sDetect:'Detect your country from your location.',
   cConvert:'Convert every store\'s prices to your home currency before comparing.', upload:'Take or choose a photo.',
+  btnCancel:'Stop editing without saving and go back to Records.', recSelAll:'Tick or untick every record shown by the current search and filters.',
+  recSaveImgs:'Save all photos of the ticked records into a folder you choose (you can make a new one). File names describe the product.',
+  btnOpenWeb:'Open the app\'s web address in the browser.', viewEdit:'Edit this record.', viewDup:'Copy this record as a new entry.', viewClose:'Close this view.',
 };
 function tipFor(el) {
   const key = el.name || el.id || el.dataset.tip;
@@ -2060,7 +2213,7 @@ function tipFor(el) {
   return (lab && lab.textContent.trim()) || el.getAttribute('aria-label') || el.placeholder || el.textContent.trim() || '';
 }
 function applyTips(root = document) {
-  $$('input:not([type=hidden]), select, textarea, button, label.btn', root).forEach(el => { if (el.dataset.toggle || !el.title) { const t = tipFor(el); if (t) el.title = t; } });
+  $$('input:not([type=hidden]), select, textarea, button, label.btn, a.btn', root).forEach(el => { if (el.dataset.toggle || !el.title) { const t = tipFor(el); if (t) el.title = t; } });
 }
 function linkLabels() {
   $$('label + input, label + select, label + textarea').forEach((el, i) => {
@@ -2083,10 +2236,10 @@ function refreshAll() { refreshPickers(); setStatus(); if (currentScreen !== 'ad
   maybeLiveRates();
 })();
 // ============================================================================
-// END OF SCRIPT — Version 1.0.3 — 2026-12-14T17:18:55Z
+// END OF SCRIPT — Version 1.0.4 — 2026-12-16T17:21:27Z
 // Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // ============================================================================
 </script>
 </body>
 </html>
-<!-- FILE END: 2026-12-14T17:18:55Z — shopping_price_checker.html v1.0.3 · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
+<!-- FILE END: 2026-12-16T17:21:27Z — shopping_price_checker.html v1.0.4 · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->

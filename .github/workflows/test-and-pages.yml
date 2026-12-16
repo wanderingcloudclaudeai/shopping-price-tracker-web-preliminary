@@ -1,10 +1,12 @@
 # ============================================================================
-# FILE START: 2026-12-14T17:18:55Z
+# FILE START: 2026-12-16T17:21:27Z
 # Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 # test-and-pages.yml — run the browser tests on every push / pull request
 # (brief 4.6) and publish the app to GitHub Pages from main (brief 4.8).
-# Version 1.0.4
+# Version 1.0.5
 # VERSION HISTORY
+# - 1.0.5 (2026-12-16T17:21:27Z) Check CHECKSUMS.sha256; publish the v1.0.3 baseline at
+#         /v1.0.3/ and the checksum list.
 # - 1.0.4 (2026-12-14T17:18:55Z) Also publish the v1.0.2 baseline folder at /v1.0.2/.
 # - 1.0.3 (2026-12-08T11:45:00Z) Replace actions/checkout with git clone: this
 #         repository uses SHA-256 commit IDs, which actions/checkout cannot fetch.
@@ -48,6 +50,8 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
+      - name: Check file checksums (CHECKSUMS.sha256)
+        run: npm run checksums:check
       - name: Run browser tests
         run: npm test
 
@@ -75,6 +79,8 @@ jobs:
           cp shopping_price_checker.html index.html manifest.webmanifest sw.js icon.svg _site/
           # v1.0.2 baseline (brief 1.0), served at /v1.0.2/ with its own storage
           cp -r v1.0.2 _site/v1.0.2
+          cp -r v1.0.3 _site/v1.0.3
+          cp CHECKSUMS.sha256 _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -82,6 +88,6 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 # ============================================================================
-# FILE END: 2026-12-14T17:18:55Z
+# FILE END: 2026-12-16T17:21:27Z
 # Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 # ============================================================================

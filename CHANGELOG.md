@@ -1,6 +1,22 @@
-<!-- FILE START: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
+<!-- FILE START: 2026-12-16T17:21:27Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
 # Changelog
 All times are UTC (ISO 8601). Brief = "Shopping-Price-Tracker-ProjectSpecifications-Brief-[AlwaysUpdated]".
+
+## 1.0.4 — 2026-12-16T17:21:27Z (brief v1.0.4)
+### Baseline
+- **1.0** v1.0.3 copied to `v1.0.3/` and published at `/v1.0.3/`, next to `/v1.0.2/`. Its own IndexedDB (`spt-v103`), settings key and offline cache.
+### Added
+- **2.13** Records → 👁 View (before Edit): every field and every photo, large; Edit and Duplicate from the view.
+- **2.14** ✖ Cancel editing: discards changes (asks first if anything changed) and returns to Records.
+- **3.29** Settings → Installed app: whether it runs installed, the web address, "Open in the browser", and uninstall steps for Android, iPhone/iPad and computers.
+- **3.30** Records tick boxes, "Select all shown / Select none" (follows the search and filters), and "Save photos of ticked" to a folder you pick or create. Names describe the photo, e.g. `Cereal_Massy_Stores_2026-12-16_Nutrition_label.jpg`. Browsers without a folder picker get a ZIP.
+- **4.12** Footer: "Shopping Price Tracker · version …" on its own line under the copyright, on every page (baselines and index.html included).
+- `CHECKSUMS.sha256` (SHA-256 of every file) with `npm run checksums` / `npm run checksums:check`; checked in GitHub Actions and published on the site.
+- Tests: 121 checks, including smoke tests for both baselines.
+### Fixed
+- **10.1** Confirmed: a rise of exactly 10% gave no alert (0.05 × 1.1 = 0.05500000000000001). Comparisons now allow a 1e-9 tolerance; an exact 10% drop also counts as a good price.
+- **10.2** Confirmed: a `.txt` file was imported as CSV and its first line became a new column. Only `.csv`, `.xml` and `.zip` are accepted now; a linked data file must be `.csv` or `.xml`.
+- **10.3** Confirmed: after one failed load of Google's sign-in script, every retry "succeeded" without loading it. A failed script tag is now removed, so the next try loads it again.
 
 ## Licence change — 2026-12-14T17:48:07Z
 - `LICENSE`: replaced the MIT License with "All rights reserved, Naresh Seegobin" (brief 6.4). The copyright notice in every file and page footer now reads "All rights reserved" in place of "MIT License". `package.json` licence is `UNLICENSED` (npm's term for proprietary). No change to how the app works.
@@ -64,4 +80,4 @@ All times are UTC (ISO 8601). Brief = "Shopping-Price-Tracker-ProjectSpecificati
 
 ## 1.0.0 — 2026-12-08T02:30:00Z
 - First build: add/edit, records, price history graph, store comparison, period comparisons, CSV/XML data file, ZIP export/import with merge, Google Drive / OneDrive backup.
-<!-- FILE END: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
+<!-- FILE END: 2026-12-16T17:21:27Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->

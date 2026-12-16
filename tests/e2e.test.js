@@ -1,10 +1,13 @@
 // ============================================================================
-// FILE START: 2026-12-14T17:18:55Z
+// FILE START: 2026-12-16T17:21:27Z
 // tests/e2e.test.js — automated browser tests for shopping_price_checker.html
-// Version 1.0.3  (brief 4.6: run before every upload)
+// Version 1.0.4  (brief 4.6: run before every upload)
 // Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // Run:  node tests/e2e.test.js        (needs the "playwright" package + Chromium)
 // VERSION HISTORY
+// - 1.0.4 (2026-12-16T17:21:27Z) Brief v1.0.4: View dialog with photos, Cancel editing,
+//         record tick boxes + save photos to a folder, uninstall help, footer
+//         version line, fixes 10.1–10.3, v1.0.3 baseline smoke test.
 // - 1.0.3 (2026-12-14T17:18:55Z) Brief v1.0.3: currency codes (TTD), bundles, time,
 //         New/Clear/Duplicate, tooltips, Google Maps links, stand-alone stores,
 //         cheapest by country, rates + currency_converter.csv, other-currency
@@ -243,6 +246,63 @@ function check(name, cond, detail = '') {
   check('toggle back embeds Base64 again', await ev(() => editing.images.product_photo_nutrition.startsWith('data:')));
   await p.click('#btnClear');
 
+
+  console.log('View a record (2.13)');
+  await p.click('nav [data-screen=records]'); await p.fill('#recSearch', 'Cereal'); await p.waitForTimeout(100);
+  const rowBtns = await ev(() => [...document.querySelector('#recTable [data-view]').parentElement.children].map(b => Object.keys(b.dataset)[0]));
+  check('View button comes before Edit', rowBtns[0] === 'view' && rowBtns[1] === 'edit', JSON.stringify(rowBtns));
+  await p.locator('#recTable [data-view]').first().click(); await p.waitForTimeout(100);
+  check('view dialog opens with the record', await p.isVisible('#viewDialog') && (await text('#viewTitle')).includes('Cereal'));
+  check('view shows the photo large', await p.locator('#viewBody img').count() === 1 && (await text('#viewBody')).includes('Nutrition label'));
+  check('view lists the fields', (await text('#viewBody')).includes('Massy Stores') && (await text('#viewBody')).includes('TTD 30.00'));
+  await p.click('#viewEdit'); await p.waitForTimeout(100);
+  check('Edit from the view opens the form', !(await p.isVisible('#viewDialog')) && await p.inputValue('#entryForm [name=product]') === 'Cereal');
+
+  console.log('Cancel editing (2.14)');
+  check('Cancel button shown while editing', await p.isVisible('#btnCancel'));
+  await p.fill('#entryForm [name=brand]', 'Changed Brand'); await p.click('#btnCancel'); await p.waitForTimeout(150);
+  check('cancel keeps the saved record unchanged', await ev(() => records.find(r => r.product === 'Cereal').brand) === '');
+  check('cancel returns to Records and clears the form', await p.isVisible('#screen-records') && await ev(() => form.id.value) === '' && !(await p.isVisible('#btnCancel')));
+
+  console.log('Tick records and save photos to a folder (3.30)');
+  await p.locator('#recTable [data-sel]').first().check(); await p.waitForTimeout(80);
+  check('save button counts ticked records', (await text('#recSaveImgs')).includes('(1)') && !(await p.isDisabled('#recSaveImgs')));
+  await ev(() => { window.__saved = []; window.showDirectoryPicker = async () => ({ name: 'Shop photos', getFileHandle: async (n) => ({ createWritable: async () => ({ write: async b => window.__saved.push([n, b.size]), close: async () => {} }) }) }); });
+  await p.click('#recSaveImgs'); await p.waitForTimeout(200);
+  const saved = await ev(() => window.__saved), cerealDate = await ev(() => records.find(r => r.product === 'Cereal').date);
+  check('photo saved with a short description, underscores', saved.length === 1 && saved[0][0] === `Cereal_Massy_Stores_${cerealDate}_Nutrition_label.jpg` && saved[0][1] > 0, JSON.stringify(saved));
+  await p.fill('#recSearch', ''); await p.dispatchEvent('#recSearch', 'input'); await p.waitForTimeout(80);
+  await p.click('#recSelAll'); await p.waitForTimeout(80);
+  check('select all ticks every record shown', await ev(() => recSelected.size === recShown.length && recShown.length > 1) && (await text('#recSelAll')).includes('Select none'));
+  await p.click('#recSelAll'); await p.waitForTimeout(80);
+  check('select none unticks them', await ev(() => recSelected.size) === 0 && await p.isDisabled('#recSaveImgs'));
+  await p.fill('#recSearch', 'Paper'); await p.dispatchEvent('#recSearch', 'input'); await p.click('#recSelAll'); await p.waitForTimeout(80);
+  check('select all follows the filter', await ev(() => [...recSelected].every(id => records.find(r => r.id === id).product === 'Paper Towel')));
+  await p.click('#recSelAll'); await p.fill('#recSearch', ''); await p.dispatchEvent('#recSearch', 'input');
+
+  console.log('Fixes 10.1–10.3');
+  check('10.1 a rise of exactly 10% alerts', await ev(() => { const keep = records; records = [normalise({ product: 'T10', store_name: 'S', date: '2026-12-01', price: 20, quantity: 400, unit: 'sheets' })];
+    const n = normalise({ product: 'T10', store_name: 'S', date: '2026-12-02', price: 22, quantity: 400, unit: 'sheets' }); const a = alertsFor(n).map(x => x.text).join('|'); records = keep; return a.includes('Price rise'); }));
+  check('10.1 a drop of exactly 10% is a good price', await ev(() => { const keep = records; records = [normalise({ product: 'T10', store_name: 'S', date: '2026-12-01', price: 20, quantity: 400, unit: 'sheets' })];
+    const n = normalise({ product: 'T10', store_name: 'S', date: '2026-12-02', price: 18, quantity: 400, unit: 'sheets' }); const a = alertsFor(n).map(x => x.text).join('|'); records = keep; return a.includes('Good price'); }));
+  const txtPath = path.join(os.tmpdir(), 'spt-notes.txt'); fs.writeFileSync(txtPath, 'Just some notes\nsecond line\n');
+  const nTxt = await ev(() => records.length);
+  await p.click('nav [data-screen=data]'); await p.setInputFiles('#fileImport', txtPath); await p.waitForTimeout(250);
+  check('10.2 a .txt file is refused', !(await p.isVisible('#importDialog')) && await ev(() => records.length) === nTxt && !(await ev(() => EXTRA.includes('Just some notes'))) && (await text('#toast')).includes('only .csv, .xml and .zip'));
+  // Google's script fails on the first try (blocked), then loads (mocked) on the retry
+  let gsiTries = 0; const errsBefore = errors.length;
+  await ctx.route('https://accounts.google.com/gsi/client', r => ++gsiTries === 1 ? r.abort() : r.fulfill({ contentType: 'text/javascript', body: 'window.__gsi = true;' }));
+  const gsi = await ev(async () => { const out = [];
+    for (let i = 0; i < 2; i++) { try { await loadScript('https://accounts.google.com/gsi/client'); out.push('ok'); } catch { out.push('fail'); } out.push(document.querySelectorAll('script[src*="gsi"]').length); }
+    out.push(!!window.__gsi); return out; });
+  errors.splice(errsBefore).filter(m => !m.includes('Failed to load resource')).forEach(m => errors.push(m));   // the blocked load is expected
+  check('10.3 a failed script tag is removed and the retry loads it', JSON.stringify(gsi) === '["fail",0,"ok",1,true]', JSON.stringify(gsi));
+
+  console.log('Uninstall help (3.29)');
+  await p.click('nav [data-screen=settings]'); await p.waitForTimeout(100);
+  check('web address and browser state shown', (await p.getAttribute('#btnOpenWeb', 'href')).endsWith('shopping_price_checker.html') && (await text('#installState')).includes('Running in the browser'));
+  check('uninstall steps listed', (await text('#installCard')).includes('Uninstall'));
+
   console.log('Records, delete, undo (1.4, 3.13)');
   const before = await ev(() => records.length);
   await p.click('nav [data-screen=records]'); await p.locator('[data-edit]').first().click(); await p.waitForTimeout(100);
@@ -289,6 +349,7 @@ function check(name, cond, detail = '') {
 
   console.log('Copyright (6.1–6.3)');
   check('copyright at the bottom of the page', (await text('footer.copyright')).includes('Copyright © 2026 Naresh Seegobin'));
+  check('4.12 app name and version on its own line under the copyright', await ev(() => { const f = document.querySelector('footer.copyright').children; return f.length === 2 && f[0].textContent.includes('Copyright') && f[1].textContent.trim() === 'Shopping Price Tracker · version ' + APP_VERSION; }));
   check('copyright comments at start and end of file', (() => { const src = fs.readFileSync(path.resolve(__dirname, '..', 'shopping_price_checker.html'), 'utf8'); return src.slice(0, 600).includes('Copyright ©') && src.slice(-400).includes('Copyright ©'); })());
 
   console.log('v1.0.2 baseline (brief 1.0)');
@@ -296,9 +357,18 @@ function check(name, cond, detail = '') {
   await bp.goto('file://' + path.resolve(__dirname, '..', 'v1.0.2', 'shopping_price_checker.html')); await bp.waitForTimeout(400);
   check('baseline opens as version 1.0.2', await bp.evaluate(() => APP_VERSION) === '1.0.2' && (await bp.title()).includes('v1.0.2'));
   check('baseline keeps its own data (separate storage)', await bp.evaluate(() => records.length) === 0 && await ev(() => records.length) > 0);
-  check('baseline shows the copyright footer', (await bp.textContent('footer')).includes('Copyright'));
+  check('baseline shows the copyright footer', (await bp.textContent('footer')).includes('Copyright') && (await bp.textContent('footer')).includes('version 1.0.2'));
   check('baseline has no page errors', berr.length === 0, berr.join(' | '));
   await bp.close();
+
+  console.log('v1.0.3 baseline (brief 1.0, v1.0.4 round)');
+  const b3 = await ctx.newPage(); const b3err = []; b3.on('pageerror', e => b3err.push(e.message));
+  await b3.goto('file://' + path.resolve(__dirname, '..', 'v1.0.3', 'shopping_price_checker.html')); await b3.waitForTimeout(500);
+  check('v1.0.3 baseline opens as version 1.0.3', await b3.evaluate(() => APP_VERSION) === '1.0.3' && (await b3.title()).includes('v1.0.3'));
+  check('v1.0.3 baseline keeps its own data', await b3.evaluate(() => records.length) === 0 && await b3.evaluate(() => idb.db.name) === 'spt-v103');
+  check('v1.0.3 baseline footer shows copyright and version', (await b3.textContent('footer')).includes('Copyright') && (await b3.textContent('footer')).includes('version 1.0.3'));
+  check('v1.0.3 baseline has no page errors', b3err.length === 0, b3err.join(' | '));
+  await b3.close();
 
   check('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close();
@@ -306,6 +376,6 @@ function check(name, cond, detail = '') {
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
 // ============================================================================
-// FILE END: 2026-12-14T17:18:55Z
+// FILE END: 2026-12-16T17:21:27Z
 // Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // ============================================================================

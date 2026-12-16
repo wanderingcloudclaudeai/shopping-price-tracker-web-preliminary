@@ -1,18 +1,22 @@
-<!-- FILE START: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
+<!-- FILE START: 2026-12-16T17:21:27Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
 # Shopping Price Tracker (web, preliminary)
 
-Version 1.0.3 · single-file HTML app (`shopping_price_checker.html`), no libraries, no server.
+Version 1.0.4 · single-file HTML app (`shopping_price_checker.html`), no libraries, no server.
 
 Open `shopping_price_checker.html` (`index.html` just redirects to it) in Chrome or Edge, on desktop or Android, for the full feature set. Once GitHub Pages is on, the app is at `https://wanderingcloudclaudeai.github.io/shopping-price-tracker-web-preliminary/` and can be installed from the browser menu.
 
-**Baseline:** the v1.0.2 release is kept unchanged in `v1.0.2/` and served at `…/shopping-price-tracker-web-preliminary/v1.0.2/shopping_price_checker.html` (brief 1.0). It keeps its own browser storage, so it never mixes with the current version's data. To move data between them, use ZIP export and import.
+**Baselines (brief 1.0):** earlier releases the owner approved are kept unchanged, each in its own folder with its own browser storage, so they never mix with the current version's data:
+- v1.0.3: `v1.0.3/` → `…/shopping-price-tracker-web-preliminary/v1.0.3/shopping_price_checker.html`
+- v1.0.2: `v1.0.2/` → `…/shopping-price-tracker-web-preliminary/v1.0.2/shopping_price_checker.html`
+
+To move data between versions, use ZIP export and import.
 
 ## Screens
 | Menu | What it does | Brief |
 |---|---|---|
 | ➕ Add | One price: 6 photo slots (product, nutrition, ingredients, additional, barcode, store barcode) each switchable between Base64 and a JPEG file, live barcode scan, store address and country, Google Maps link → lat/long, date and 24 h time, bundle deals, price in another currency, New / Clear / Duplicate, alerts | 1.2, 1.3, 2.6, 2.7, 3.8, 3.9, 3.17–3.20, 3.22, 3.23, 3.26 |
 | 🧾 Receipt | Many items from one shop at once, with a receipt photo | 3.10 |
-| 📋 Records | Search, edit, duplicate, delete, fill in blanks, bulk fill-in, alerts filter | 1.4, 3.17 |
+| 📋 Records | Search; View (all fields and photos), Edit (with Cancel), Duplicate, Delete; tick boxes with select all/none and "Save photos of ticked" to a folder; fill in blanks, bulk fill-in, alerts filter | 1.4, 2.13, 2.14, 3.17, 3.30 |
 | 📈 History | Graph (date range / last N points) with sale and bundle prices in orange and a dashed regular-price line, target line, period comparisons, sale tracking | 2.1, 2.2, 2.4, 2.6, 2.10, 3.24 |
 | 🏪 Compare | One product across stores, optionally converted to your home currency | 2.3, 3.25 |
 | 📝 List | Shopping list with the cheapest store per item, store totals, and the cheapest store in each country | 2.5, 2.12 |
@@ -36,6 +40,16 @@ Open `shopping_price_checker.html` (`index.html` just redirects to it) in Chrome
 - **Export name**: `ShoppingPriceTracker_Export_YYYY-MM-DDTHH-MM-SSZ.zip` (UTC, valid on Windows). It contains `data.csv`, `data.xml`, `meta.json` and `manifest.json` (`schema_version` 3) and `images/`.
 - **Import**: ZIP, CSV or XML; you choose **Merge** or **Overwrite**. Merge fills your blank fields, and Undo is offered afterwards. Columns the app doesn't know are kept.
 
+## File checksums
+`CHECKSUMS.sha256` holds the SHA-256 of every file in the repository. Rebuild it after changing files, and check it at any time (GitHub Actions checks it before the tests):
+```bash
+npm run checksums
+```
+```bash
+npm run checksums:check
+```
+It also works with the standard tool: `sha256sum -c CHECKSUMS.sha256`. The published site has a copy at `…/CHECKSUMS.sha256`.
+
 ## Tests (brief 4.6)
 ```bash
 npm install
@@ -57,6 +71,8 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 - Both need the page served over https. The **Share…** button works without setup on phones.
 
 ## Known limits
+- Saving photos to a folder (3.30) needs a browser with a folder picker (Chrome or Edge on a computer). Other browsers get one ZIP of the photos instead.
+- An installed app can't uninstall itself; Settings → Installed app lists the steps for each device (3.29).
 - Live and photo barcode reading need the browser's BarcodeDetector (Chrome on Android, ChromeOS, macOS). In other browsers, type the number.
 - Cloud backup and restore haven't been tried against live Google or Microsoft accounts, because they need your client IDs.
 - The map uses OpenStreetMap and needs a connection.
@@ -67,7 +83,8 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 - `shopping_price_checker.html`: the app
 - `index.html`: redirects to the app
 - `manifest.webmanifest`, `sw.js`, `icon.svg`: install and offline support
-- `v1.0.2/`: the v1.0.2 baseline (own storage, own offline cache)
+- `v1.0.3/`, `v1.0.2/`: baselines (own storage, own offline cache)
+- `CHECKSUMS.sha256`, `tools/checksums.js`: file checksums
 - `releases/`: versioned copies, `shopping_price_checker_vX.Y.Z_YYYY-MM-DDTHHMMSSZ.html`
 - `docs/`: build notes with the full code, and the proposals for the brief
 - `tests/e2e.test.js`: browser tests
@@ -76,4 +93,4 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 ## Copyright
 Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 
-<!-- FILE END: 2026-12-14T17:18:55Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
+<!-- FILE END: 2026-12-16T17:21:27Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->

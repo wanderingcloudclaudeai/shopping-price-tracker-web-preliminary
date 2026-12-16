@@ -1,0 +1,41 @@
+# FILE START: 2026-12-16T17:27:47Z
+# CHECKSUMS.sha256 — SHA-256 of every file in the repository (36 files)
+# Check: sha256sum -c CHECKSUMS.sha256   or   npm run checksums:check
+# Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
+374d20e193cf80f3d7804e4c82b478ae3fe9ae405388df41b1db48f9d090de8b  .github/workflows/test-and-pages.yml
+f69828948aa7c7c104f8a0c6a95527750965002c843e34be3bb7af1ac8bb914a  .gitignore
+3325ebba2578072adcf5d37b95535896436a2d2ba8489b3b7bf0e608d8ac3cdb  CHANGELOG.md
+bf17df116bef9294321fb8eac4de62e621bc728959344a00ff2200f107c5f3b3  docs/Brief-Proposals_v1.0.1_2026-12-08T025500Z.md
+dcaef0a1e722c3171516294a69acb6527c5b7de2c7235671156dce65eebfb993  docs/Brief-Proposals_v1.0.2_2026-12-08T112500Z.md
+4d42ee02532087888f3ac0de464d9f0ff9698b36f6eb043ca465df785cc625a4  docs/Brief-Proposals_v1.0.3_2026-12-14T171855Z.md
+450d3fd88bc10546e69adfdfaef812b86e3c626ee2d045c066a572cea17ee788  docs/Brief-Proposals_v1.0.4_2026-12-16T172127Z.md
+cea468fe6806d6e602c3af01c327bd0e4e03a9d19daa585f2c3acb61e9c836eb  docs/Shopping-Price-Tracker-Build_v1.0.1_2026-12-08T025500Z.md
+9835420ff6ef34480a5740038b06ceeb212756d9d77e911cdd6e19128240c44a  docs/Shopping-Price-Tracker-Build_v1.0.2_2026-12-08T112500Z.md
+377917f100d4c5ad727ccb30878a8c172fb42da789874afa37ccef617a6ae9b6  docs/Shopping-Price-Tracker-Build_v1.0.3_2026-12-14T171855Z.md
+4a6a3ddbf1a99e223ea25a058aab4697c208f0f66002631a02146544c1e4b6b6  docs/Shopping-Price-Tracker-Build_v1.0.4_2026-12-16T172127Z.md
+b02b6a87f256446c3744bf607d1043871b2e7b8692e2761ee87640024c07b457  docs/Shopping-Price-Tracker-Build-Summary_2026-12-08T023500Z.md
+6494fb2a85eb7dd72724ca39dac460402a3b4cd8cd1de8236d88663b2b5371c2  icon.svg
+ff6728d6cc783e0d1f0c3a83adeda300c7b2ee6cb26d23c9a53495cf9b0ab42f  index.html
+c977469074688fa845abe6ae41b391bdd5ca3ba363abeef144be9bcc9ea015d3  LICENSE
+cc416708c958198ee5bb8dc8bb1c25cb7fb3dafc19ddc98ca291458d1ee7fa6a  manifest.webmanifest
+ab810ef58d168b5e828d8ad83ce944e6cbfba7d22509a671f51922c38ee315de  notes/Release-v1.0.3-Merged_2026-12-14T180700Z.md
+291b0c9545d4aacec9370f4c68fcaa28c0a6969e2f0d5c46ef4a68a70791dc5b  package.json
+cd519ddd90eca54069b71e5373b9ccf3748c34103a99309e285add1d57f2cd22  README.md
+5b1f53b4989ba62186ceb225dc8564fac9e1f0a8f3588532bf703364032fe11e  releases/shopping_price_checker_v1.0.1_2026-12-08T025500Z.html
+730fa8b40ff2bdf5f706fbed82fd31fb2dae02f60d815714fb061c4065cdaa86  releases/shopping_price_checker_v1.0.2_2026-12-08T112500Z.html
+6e231d6cab94762e12388b09fba14b12ddba5e49168ead9991d20f684fda56fe  releases/shopping_price_checker_v1.0.3_2026-12-14T171855Z.html
+60065f9d2aa97bea5acd01d5e902bf45b5edf1d683c8710170dab7d4a62594a1  releases/shopping_price_checker_v1.0.4_2026-12-16T172127Z.html
+ede34c8a49040c13398438ecd0ca94862717c0fcc6e7a8424fbb8dbebf152252  releases/shopping-price-tracker_v1.0.0_2026-12-08T023000Z.html
+60065f9d2aa97bea5acd01d5e902bf45b5edf1d683c8710170dab7d4a62594a1  shopping_price_checker.html
+61aec2b2f73bac0f01f69b35b2b5fb9897b5c20d23528b7d8157bdb579a9b37b  sw.js
+cc050c8f5df608263f8409d8808c3f1ad1a8806f1888b146f63a2562506ca69a  tests/e2e.test.js
+ad3b87406c7619ce6d901d10fad4b0eec827ac25a46f7f5fdb759480186c29ec  tools/checksums.js
+edea77607c704ae9356cf2331ae4579e159a3606c5148a0f0915ce213c2992e3  v1.0.2/icon.svg
+37478022f307e9bff5776ffe595032b807179ca098c0ab4433f55a8bc23b8d57  v1.0.2/manifest.webmanifest
+fd200dd0d8e9fd2a84d1bc8e22f4b4fbec183a2cd0b4e05cd461828db6b279cc  v1.0.2/shopping_price_checker.html
+9e95adeb4254d9bacd67a247a0ae3dcaacb386508d58b8de4859d2aa3a1ef68a  v1.0.2/sw.js
+6494fb2a85eb7dd72724ca39dac460402a3b4cd8cd1de8236d88663b2b5371c2  v1.0.3/icon.svg
+b61ac924101b46873d8c5203baf663b7a8a7f62516281dde145f9f686bce48f9  v1.0.3/manifest.webmanifest
+1ce20363e91de235d811fd89edfd52043d0a877ff483af61c3f55f2a67a38cd6  v1.0.3/shopping_price_checker.html
+ea2495eae3b47686ae32365b8cb6a1e515d36e232d8a68be8129b45b223dc84f  v1.0.3/sw.js
+# FILE END: 2026-12-16T17:27:47Z
