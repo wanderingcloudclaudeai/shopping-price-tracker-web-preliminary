@@ -1,10 +1,13 @@
 // ============================================================================
-// FILE START: 2026-12-16T17:21:27Z
+// FILE START: 2026-12-19T21:26:43Z
 // tests/e2e.test.js — automated browser tests for shopping_price_checker.html
-// Version 1.0.4  (brief 4.6: run before every upload)
+// Version 1.0.5  (brief 4.6: run before every upload)
 // Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // Run:  node tests/e2e.test.js        (needs the "playwright" package + Chromium)
 // VERSION HISTORY
+// - 1.0.5 (2026-12-19T21:26:43Z) Brief v1.0.5: similar products / synonyms (2.15), camera +
+//         gallery photo buttons (3.31), undo levels and snapshots kept (3.32),
+//         Android "Open existing data file" (11.1), v1.0.4 baseline smoke test.
 // - 1.0.4 (2026-12-16T17:21:27Z) Brief v1.0.4: View dialog with photos, Cancel editing,
 //         record tick boxes + save photos to a folder, uninstall help, footer
 //         version line, fixes 10.1–10.3, v1.0.3 baseline smoke test.
@@ -233,7 +236,7 @@ function check(name, cond, detail = '') {
   await p.click('nav [data-screen=add]'); await p.click('#btnClear');
   const png = path.join(os.tmpdir(), 'Nutrition Label 01.png');
   fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64'));
-  await p.setInputFiles('[data-up=product_photo_nutrition]', png); await p.waitForTimeout(300);
+  await p.setInputFiles('[data-up=product_photo_nutrition]:not([data-browse])', png); await p.waitForTimeout(300);
   check('photo embedded as Base64 with original name kept', await ev(() => editing.images.product_photo_nutrition.startsWith('data:image/jpeg') && editing.names.product_photo_nutrition === 'Nutrition Label 01.png'));
   const [jdl] = await Promise.all([p.waitForEvent('download'), p.click('[data-toggle=product_photo_nutrition]')]);
   check('toggle saves a JPEG named after the original file', jdl.suggestedFilename() === 'Nutrition_Label_01.jpg', jdl.suggestedFilename());
@@ -347,6 +350,78 @@ function check(name, cond, detail = '') {
   await p.setViewportSize({ width: 360, height: 780 });
   check('no sideways scroll at 360 px', await ev(() => document.documentElement.scrollWidth <= 361));
 
+  console.log('Similar products / synonyms (2.15)');
+  await p.setViewportSize({ width: 1100, height: 900 });
+  check('word-start substring matches, inside a word does not', await ev(() => namesSimilar('Paper Towel', 'Paper Towels 6 pack') && !namesSimilar('tea', 'steak') && !namesSimilar('Paper Towel', 'Rice')));
+  await add({ product: 'Paper Towels 6 pack', store_name: 'Massy Stores', date: '2026-12-10', price: 120, quantity: 2400, unit: 'sheets' });
+  await add({ product: 'Kitchen Roll', store_name: 'Hi-Lo Food Stores', date: '2026-12-11', price: 25, quantity: 400, unit: 'sheets' });
+  await add({ product: 'Paper Towel Holder', store_name: 'Massy Stores', date: '2026-12-11', price: 60, quantity: 1, unit: 'each' });
+  await p.click('nav [data-screen=history]'); await p.selectOption('#hProduct', 'paper towel|sheets'); await p.waitForTimeout(150);
+  const dots0 = await p.locator('#hChart svg circle').count();
+  await p.check('#hSimilar'); await p.waitForTimeout(150);
+  const dots1 = await p.locator('#hChart svg circle').count();
+  check('"include similar" adds the matching-name product to the graph', dots1 === dots0 + 1, `${dots0} → ${dots1}`);
+  check('note lists the extra product', (await text('#hSimNote')).includes('Paper Towels 6 pack'));
+  check('different unit type is not combined', await ev(() => !similarKeys('paper towel|sheets').has('paper towel holder|each')));
+  await p.click('nav [data-screen=settings]'); await p.fill('#sSynonyms', 'paper towel, kitchen roll\nnot a group'); await p.click('#sSynSave'); await p.waitForTimeout(150);
+  check('synonym groups saved in meta (single names dropped)', await ev(() => JSON.stringify(meta.synonyms)) === '[["paper towel","kitchen roll"]]', await ev(() => JSON.stringify(meta.synonyms)));
+  await p.click('nav [data-screen=history]'); await p.waitForTimeout(150);
+  check('synonym adds "Kitchen Roll" to the graph', await p.locator('#hChart svg circle').count() === dots0 + 2);
+  await p.uncheck('#hSimilar'); await p.waitForTimeout(100);
+  check('unticked: back to the one product', await p.locator('#hChart svg circle').count() === dots0);
+  await p.click('nav [data-screen=compare]'); await p.selectOption('#cProduct', 'paper towel|sheets'); await p.waitForTimeout(100);
+  const st0 = await text('#cStores'); await p.check('#cSimilar'); await p.waitForTimeout(100);
+  check('compare stores includes the synonym product\'s store', !st0.includes('Hi-Lo') && (await text('#cStores')).includes('Hi-Lo Food Stores'));
+  await p.uncheck('#cSimilar');
+
+  console.log('Camera and gallery buttons (3.31)');
+  await p.click('nav [data-screen=add]'); await p.click('#btnNew'); await p.waitForTimeout(100);
+  check('6 photo slots each have a camera and a gallery input', await ev(() => [...document.querySelectorAll('#imgSlots .imgslot')].every(s => s.querySelectorAll('input[capture]').length === 1 && s.querySelectorAll('input[data-browse]:not([capture])').length === 1)) && await p.locator('#imgSlots .imgslot').count() === 6);
+  await p.setInputFiles('[data-up=product_photo][data-browse]', png); await p.waitForTimeout(300);
+  check('gallery button fills the photo', await ev(() => (editing.images.product_photo || '').startsWith('data:image/jpeg')));
+  check('receipt has a gallery button without capture', await ev(() => { const i = document.querySelector('#fileReceiptBrowse'); return i && !i.hasAttribute('capture'); }));
+  await p.click('#btnClear');
+
+  console.log('Undo levels and snapshots kept (3.32)');
+  await p.click('nav [data-screen=settings]'); await p.waitForTimeout(100);
+  check('undo levels default 10', await p.inputValue('#sUndoLevels') === '10' && await p.inputValue('#sSnapLevels') === '10');
+  await p.fill('#sUndoLevels', '3'); await p.click('#btnSaveSettings'); await p.waitForTimeout(100);
+  await ev(() => { for (let i = 1; i <= 5; i++) checkpoint('step ' + i); });
+  check('stack capped at the setting (3)', await ev(() => undoStack.length) === 3 && (await text('#btnUndo')).includes('step 5 (3 steps)'));
+  await p.click('nav [data-screen=data]'); await p.click('#btnUndo'); await p.waitForTimeout(150); await p.click('#btnUndo'); await p.waitForTimeout(150);
+  check('multi-step undo walks back', await ev(() => undoStack.length) === 1 && (await text('#btnUndo')).includes('step 3'));
+  await p.click('nav [data-screen=settings]'); await p.fill('#sUndoLevels', '5000'); await p.click('#btnSaveSettings'); await p.waitForTimeout(100);
+  check('undo levels capped at 999', await p.inputValue('#sUndoLevels') === '999');
+  await p.fill('#sUndoLevels', '10'); await p.fill('#sSnapLevels', '2'); await p.click('#btnSaveSettings'); await p.waitForTimeout(100);
+  const snapN = await ev(async () => { const keep = await idb.get('snapshots'); await idb.set('snapshots', ['2026-01-01','2026-01-02','2026-01-03'].map(d => ({ date: d, at: d + 'T00:00:00Z', count: 0, csv: '', meta: emptyMeta() })));
+    await takeDailySnapshot(); const n = (await idb.get('snapshots')).length; await idb.set('snapshots', keep); return n; });
+  check('daily snapshots kept follows the setting', snapN === 2, String(snapN));
+  await p.fill('#sSnapLevels', '10'); await p.click('#btnSaveSettings');
+
+  console.log('Android "Open existing data file" (11.1)');
+  check('desktop picker keeps the CSV/XML filter', await ev(() => !isAndroid && openPickerOptions().types[0].accept['text/csv'][0] === '.csv'));
+  const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+  // fakePicker(): stands in for showOpenFilePicker on a phone; perm = the answer to the permission prompt
+  // (a fake handle cannot be stored in IndexedDB the way a real one can, so that one write is skipped)
+  const fakePicker = perm => { window._writes = 0; const set = idb.set; idb.set = (k, v) => k === 'fileHandle' ? Promise.resolve() : set.call(idb, k, v); window.showOpenFilePicker = async opts => { window._opts = opts;
+    return [{ name: 'prices.csv', kind: 'file', getFile: async () => new File(['product,store_name,date,price,quantity,unit\nMilk,Massy Stores,2026-12-12,15,1,L\n'], 'prices.csv', { type: 'text/comma-separated-values' }),
+      queryPermission: async () => 'prompt', requestPermission: async () => perm, createWritable: async () => ({ write: async () => { window._writes++; }, close: async () => {} }) }]; }; };
+  for (const perm of ['granted', 'denied']) {
+    const actx = await browser.newContext({ userAgent: ANDROID_UA, viewport: { width: 412, height: 900 } }); const ap = await actx.newPage();
+    const aerr = []; ap.on('pageerror', e => aerr.push(e.message)); ap.on('dialog', d => d.dismiss());
+    await ap.goto(APP); await ap.waitForTimeout(400);
+    await ap.evaluate(fakePicker, perm); await ap.evaluate(() => $('#btnLinkOpen').onclick()); await ap.waitForTimeout(400);
+    const r = await ap.evaluate(() => ({ android: isAndroid, opts: JSON.stringify(window._opts), n: records.length, linked: fileHandle ? fileHandle.name : '', writes: window._writes, info: $('#fileInfo').textContent }));
+    if (perm === 'granted') {
+      check('Android: picker opens with no MIME filter, so .csv can be tapped', r.android && r.opts === '{}', r.opts);
+      check('Android: permission granted → file linked and written', r.n === 1 && r.linked === 'prices.csv' && r.writes >= 1, JSON.stringify(r));
+      await ap.click('nav [data-screen=data]');
+      check('Android: Data screen explains the fallback', (await ap.textContent('#fileInfo')).includes('Android:'));
+    } else check('Android: permission refused → explained, data loaded without linking', r.n === 1 && r.linked === '', JSON.stringify(r));
+    check('Android page has no errors (' + perm + ')', aerr.length === 0, aerr.join(' | '));
+    await actx.close();
+  }
+
   console.log('Copyright (6.1–6.3)');
   check('copyright at the bottom of the page', (await text('footer.copyright')).includes('Copyright © 2026 Naresh Seegobin'));
   check('4.12 app name and version on its own line under the copyright', await ev(() => { const f = document.querySelector('footer.copyright').children; return f.length === 2 && f[0].textContent.includes('Copyright') && f[1].textContent.trim() === 'Shopping Price Tracker · version ' + APP_VERSION; }));
@@ -370,12 +445,23 @@ function check(name, cond, detail = '') {
   check('v1.0.3 baseline has no page errors', b3err.length === 0, b3err.join(' | '));
   await b3.close();
 
+  console.log('v1.0.4 baseline (brief 1.0, v1.0.5 round)');
+  const b4 = await ctx.newPage(); const b4err = []; b4.on('pageerror', e => b4err.push(e.message));
+  await b4.goto('file://' + path.resolve(__dirname, '..', 'v1.0.4', 'shopping_price_checker.html')); await b4.waitForTimeout(500);
+  check('v1.0.4 baseline opens as version 1.0.4', await b4.evaluate(() => APP_VERSION) === '1.0.4' && (await b4.title()).includes('v1.0.4'));
+  check('v1.0.4 baseline keeps its own data', await b4.evaluate(() => records.length) === 0 && await b4.evaluate(() => idb.db.name) === 'spt-v104');
+  check('v1.0.4 baseline footer shows copyright and "(baseline)"', (await b4.textContent('footer')).includes('Copyright') && (await b4.textContent('footer')).includes('version 1.0.4 (baseline)'));
+  check('v1.0.4 baseline links one folder up', await b4.evaluate(() => [...document.querySelectorAll('a[href*="v1.0.3"], a[href*="v1.0.2"]')].every(a => a.getAttribute('href').startsWith('../'))));
+  check('v1.0.4 baseline service worker never deletes caches', (() => { const sw = fs.readFileSync(path.resolve(__dirname, '..', 'v1.0.4', 'sw.js'), 'utf8'); return sw.includes("'spt-baseline-1.0.4'") && !sw.includes('caches.delete'); })());
+  check('v1.0.4 baseline has no page errors', b4err.length === 0, b4err.join(' | '));
+  await b4.close();
+
   check('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
 // ============================================================================
-// FILE END: 2026-12-16T17:21:27Z
+// FILE END: 2026-12-19T21:26:43Z
 // Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // ============================================================================
