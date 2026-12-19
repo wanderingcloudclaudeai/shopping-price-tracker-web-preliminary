@@ -1,10 +1,13 @@
 // ============================================================================
-// FILE START: 2026-12-19T21:26:43Z
+// FILE START: 2026-12-19T21:57:31Z
 // tests/e2e.test.js — automated browser tests for shopping_price_checker.html
-// Version 1.0.5  (brief 4.6: run before every upload)
+// Version 1.0.6  (brief 4.6: run before every upload)
 // Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // Run:  node tests/e2e.test.js        (needs the "playwright" package + Chromium)
 // VERSION HISTORY
+// - 1.0.6 (2026-12-19T21:57:31Z) Brief v1.0.5 (updated): product search on History (2.16),
+//         OCR receipt scan on-device and AI vision with review screen (3.33),
+//         v1.0.5 baseline smoke test. Tesseract.js and the Anthropic API are mocked.
 // - 1.0.5 (2026-12-19T21:26:43Z) Brief v1.0.5: similar products / synonyms (2.15), camera +
 //         gallery photo buttons (3.31), undo levels and snapshots kept (3.32),
 //         Android "Open existing data file" (11.1), v1.0.4 baseline smoke test.
@@ -374,6 +377,83 @@ function check(name, cond, detail = '') {
   check('compare stores includes the synonym product\'s store', !st0.includes('Hi-Lo') && (await text('#cStores')).includes('Hi-Lo Food Stores'));
   await p.uncheck('#cSimilar');
 
+  console.log('Product search for price history (2.16)');
+  await p.click('nav [data-screen=history]'); await p.selectOption('#hProduct', 'paper towel|sheets'); await p.waitForTimeout(100);
+  const hd0 = await p.locator('#hChart svg circle').count();
+  await p.fill('#hSearch', 'roll'); await p.waitForTimeout(100);
+  check('typing part of a name lists matching products', (await text('#hFound')).includes('Kitchen Roll') && !(await text('#hFound')).includes('Rice'));
+  await p.fill('#hSearch', 'ppr twl'); await p.waitForTimeout(100);
+  check('shop abbreviation "ppr twl" finds Paper Towel', (await text('#hFound')).includes('Paper Towel (per sheets)'));
+  await p.fill('#hSearch', 'kitchen'); await p.click('[data-hpick="kitchen roll|sheets"]'); await p.waitForTimeout(150);
+  check('picked product drawn on the same graph', await p.locator('#hChart svg circle').count() === hd0 + 1 && (await text('#hLegend')).includes('Kitchen Roll'));
+  check('picked product stays listed after clearing the search', await (async () => { await p.fill('#hSearch', ''); await p.waitForTimeout(80); return (await text('#hFound')).includes('✓ Kitchen Roll'); })());
+  await p.click('[data-hpick="kitchen roll|sheets"]'); await p.waitForTimeout(100);
+  check('unpicking removes it', await p.locator('#hChart svg circle').count() === hd0);
+
+  console.log('OCR receipt scan (3.33)');
+  const RECEIPT = [['XTRA FOODS', 92], ['Main Road, Chaguanas', 88], ['Tel 665-1234', 90], ['05/12/2026 15:01', 91], ['PPR TWL 2PK 400SHT   21.99', 85],
+    ['RICE 1KG   10.00', 41], ['MILK 1L   12.00', 86], ['2 @ 6.00   12.00', 84], ['DISCOUNT   -2.00', 83], ['SUBTOTAL   41.99', 90], ['TAX   0.00', 90], ['TOTAL TTD   41.99', 93], ['CASH   50.00', 90]];
+  const parsed = await p.evaluate(lines => parseReceiptText(lines.map(([text, confidence]) => ({ text, confidence }))), RECEIPT);
+  check('parser: store, address, city, date (day/month), time, currency', parsed.store.store_name === 'XTRA FOODS' && parsed.store.store_address_receipt === 'Main Road, Chaguanas' && parsed.store.store_address_city_town === 'Chaguanas'
+    && parsed.store.date === '2026-12-05' && parsed.store.time === '15:01' && parsed.store.currency === 'TTD', JSON.stringify(parsed.store));
+  check('parser: 3 items, totals and non-item lines skipped', parsed.items.length === 3 && parsed.total === 41.99 && parsed.subtotal === 41.99 && parsed.tax === 0, JSON.stringify(parsed.items.map(i => i.printed_text)));
+  const [pt, ri, mi] = parsed.items;
+  check('parser: pack size from "2PK 400SHT" is 400 sheets', pt.quantity === 400 && pt.unit === 'sheets' && pt.product === 'PPR TWL' && pt.price === 21.99, JSON.stringify(pt));
+  check('parser: "2 @ 6.00" and the discount line go to the item above', mi.qty_bought === 2 && mi.price === 6 && mi.line_total === 10 && mi.sale_price === 5 && mi.unit === 'L', JSON.stringify(mi));
+  check('parser: unclear line marked low confidence', ri.confidence === 'low' && pt.confidence === 'high');
+  check('parser: ambiguous date noted', parsed.notes.some(n => n.includes('day/month')));
+  check('"PPR TWL" matched to the known product Paper Towel', await ev(() => ocrCandidates('PPR TWL')[0]) === 'Paper Towel');
+  // On-device engine: Tesseract.js is replaced by a stand-in that returns the lines above
+  await ctx.route('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/**', r => r.fulfill({ contentType: 'application/javascript',
+    body: `window.Tesseract = { recognize: async (img, lang, o) => { o.logger({ status: 'recognizing text', progress: 1 }); return { data: { lines: ${JSON.stringify(RECEIPT.map(([text, confidence]) => ({ text, confidence })))} } }; } };` }));
+  const nRec = await ev(() => records.length);
+  await p.click('nav [data-screen=receipt]'); await p.waitForTimeout(100);
+  check('Receipt screen shows the OCR method', (await text('#ocrInfo')).includes('On-device'));
+  await p.setInputFiles('#ocrPick', png); await p.waitForTimeout(800);
+  check('review screen opens with the store details', await ev(() => $('#ocrDialog').open) && await p.inputValue('#ocStore') === 'XTRA FOODS' && await p.inputValue('#ocDate') === '2026-12-05' && await p.inputValue('#ocCity') === 'Chaguanas');
+  check('review lists the 3 lines, matched to known products', await p.locator('#ocrItems tr').count() === 4 && await p.locator('#ocrItems tr').nth(1).locator('[data-o=product]').inputValue() === 'Paper Towel');
+  check('unsure line highlighted', await p.locator('#ocrItems tr').nth(2).locator('input.lowconf').count() > 0);
+  check('totals check passes', (await text('#ocTotals')).includes('✓'));
+  await p.locator('#ocrItems tr').nth(2).locator('[data-o=line_total]').fill('1.00'); await p.waitForTimeout(80);
+  check('totals check warns when lines do not add up', (await text('#ocTotals')).includes('⚠'));
+  await p.locator('#ocrItems tr').nth(2).locator('[data-o=line_total]').fill('10.00');
+  await p.locator('#ocrItems tr').nth(2).locator('[data-o=product]').fill('Rice');
+  await p.click('#ocAddLine'); await p.locator('#ocrItems tr').nth(4).locator('[data-ocrm]').click();
+  check('lines can be added and deleted', await p.locator('#ocrItems tr').count() === 4);
+  check('nothing saved before the review is used', await ev(() => records.length) === nRec);
+  await p.click('#ocFill'); await p.waitForTimeout(150);
+  const rc = await ev(() => ({ store: $('#rcStore').value, addr: $('#rcAddress').value, date: $('#rcDate').value, time: $('#rcTime').value, rows: rcRows() }));
+  check('receipt form filled from the review', rc.store === 'XTRA FOODS' && rc.addr === 'Main Road, Chaguanas' && rc.date === '2026-12-05' && rc.time === '15:01' && rc.rows.length === 3, JSON.stringify(rc));
+  check('filled rows keep size, packs, sale price', rc.rows[0].product === 'Paper Towel' && rc.rows[0].quantity === '400' && rc.rows[0].unit === 'sheets' && rc.rows[2].qty_bought === '2' && rc.rows[2].sale_price === '5', JSON.stringify(rc.rows));
+  check('still nothing saved until Save receipt', await ev(() => records.length) === nRec);
+  await p.click('#rcSave'); await p.waitForTimeout(200);
+  const ocrSaved = await ev(() => { const r = Object.values(meta.receipts).find(x => x.store === 'XTRA FOODS'); return r && { ocr: r.ocr, n: records.filter(x => x.receipt_id === r.id).length, addr: records.find(x => x.receipt_id === r.id).store_address_receipt }; });
+  check('Save receipt stores 3 records with the receipt address', ocrSaved && ocrSaved.n === 3 && ocrSaved.addr === 'Main Road, Chaguanas', JSON.stringify(ocrSaved));
+  check('raw OCR text and method kept with the receipt', ocrSaved && ocrSaved.ocr.method.startsWith('On-device') && ocrSaved.ocr.text.includes('PPR TWL') && ocrSaved.ocr.printed_total === 41.99);
+
+  // AI vision: the Anthropic API is mocked; the request must carry the image, schema and key
+  let aiReq = null, aiStatus = 200;
+  const AI = { store: { store_name: 'Massy Stores', store_address_receipt: 'Price Plaza, Chaguanas', store_address_city_town: 'Chaguanas', store_country: 'TT', date: '2026-12-18', time: '18:40', currency: 'TTD', confidence: 'high' },
+    items: [{ printed_text: 'BTY PPR TWL 6R', product: 'Paper Towel', brand: 'Bounty', quantity: 400, unit: 'sheets', qty_bought: 1, price: 24.99, sale_price: null, bundle_qty: null, bundle_price: null, line_total: 24.99, confidence: 'medium' }],
+    subtotal: 24.99, tax: 0, total: 24.99, notes: [] };
+  await ctx.route('https://api.anthropic.com/v1/messages', r => { aiReq = { headers: r.request().headers(), body: JSON.parse(r.request().postData()) };
+    return aiStatus === 200 ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(AI) }] }) })
+      : r.fulfill({ status: 401, contentType: 'application/json', body: '{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}' }); });
+  await p.click('nav [data-screen=settings]'); await p.selectOption('#sOcrMode', 'ai'); await p.fill('#sOcrKey', 'sk-ant-test-key'); await p.click('#sOcrSave'); await p.waitForTimeout(80);
+  await p.click('nav [data-screen=receipt]'); await p.setInputFiles('#ocrPick', png); await p.waitForTimeout(800);
+  check('AI vision: asks first, then remembers consent', await ev(() => settings.ocrConsent) === true);
+  check('AI vision: request has key, browser header, model, image and JSON schema', aiReq && aiReq.headers['x-api-key'] === 'sk-ant-test-key' && aiReq.headers['anthropic-dangerous-direct-browser-access'] === 'true'
+    && aiReq.body.model === 'claude-opus-5-5' && aiReq.body.messages[0].content[0].type === 'image' && aiReq.body.output_config.format.type === 'json_schema' && aiReq.body.system.includes('Never invent'));
+  check('AI vision: review shows the AI result', await p.inputValue('#ocStore') === 'Massy Stores' && await p.locator('#ocrItems tr').nth(1).locator('[data-o=brand]').inputValue() === 'Bounty' && (await text('#ocrSource')).includes('AI vision'));
+  await p.click('#ocCancel');
+  aiStatus = 401; const errsAi = errors.length; await p.setInputFiles('#ocrPick', png); await p.waitForTimeout(900);
+  errors.splice(errsAi).filter(m => !m.includes('status of 401')).forEach(m => errors.push(m));   // the refused key is expected
+  check('AI failure falls back to on-device OCR', await p.inputValue('#ocStore') === 'XTRA FOODS' && (await text('#toast')).includes('API key was not accepted'));
+  await p.click('#ocCancel');
+  check('API key is never in the data or exports', await ev(() => !JSON.stringify(meta).includes('sk-ant') && !toCSV(records).includes('sk-ant')));
+  await p.click('nav [data-screen=settings]'); await p.click('#sOcrForget'); await p.selectOption('#sOcrMode', 'device'); await p.click('#sOcrSave');
+  check('API key can be removed', await ev(() => !settings.ocrKey && !settings.ocrConsent));
+
   console.log('Camera and gallery buttons (3.31)');
   await p.click('nav [data-screen=add]'); await p.click('#btnNew'); await p.waitForTimeout(100);
   check('6 photo slots each have a camera and a gallery input', await ev(() => [...document.querySelectorAll('#imgSlots .imgslot')].every(s => s.querySelectorAll('input[capture]').length === 1 && s.querySelectorAll('input[data-browse]:not([capture])').length === 1)) && await p.locator('#imgSlots .imgslot').count() === 6);
@@ -456,12 +536,23 @@ function check(name, cond, detail = '') {
   check('v1.0.4 baseline has no page errors', b4err.length === 0, b4err.join(' | '));
   await b4.close();
 
+  console.log('v1.0.5 baseline (brief 1.0, v1.0.6 round)');
+  const b5 = await ctx.newPage(); const b5err = []; b5.on('pageerror', e => b5err.push(e.message));
+  await b5.goto('file://' + path.resolve(__dirname, '..', 'v1.0.5', 'shopping_price_checker.html')); await b5.waitForTimeout(500);
+  check('v1.0.5 baseline opens as version 1.0.5', await b5.evaluate(() => APP_VERSION) === '1.0.5' && (await b5.title()).includes('v1.0.5'));
+  check('v1.0.5 baseline keeps its own data', await b5.evaluate(() => records.length) === 0 && await b5.evaluate(() => idb.db.name) === 'spt-v105');
+  check('v1.0.5 baseline footer shows copyright and "(baseline)"', (await b5.textContent('footer')).includes('Copyright') && (await b5.textContent('footer')).includes('version 1.0.5 (baseline)'));
+  check('v1.0.5 baseline links one folder up', await b5.evaluate(() => [...document.querySelectorAll('a[href*="v1.0.4"], a[href*="v1.0.3"], a[href*="v1.0.2"]')].every(a => a.getAttribute('href').startsWith('../'))));
+  check('v1.0.5 baseline service worker never deletes caches', (() => { const sw = fs.readFileSync(path.resolve(__dirname, '..', 'v1.0.5', 'sw.js'), 'utf8'); return sw.includes("'spt-baseline-1.0.5'") && !sw.includes('caches.delete'); })());
+  check('v1.0.5 baseline has no page errors', b5err.length === 0, b5err.join(' | '));
+  await b5.close();
+
   check('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
 // ============================================================================
-// FILE END: 2026-12-19T21:26:43Z
+// FILE END: 2026-12-19T21:57:31Z
 // Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // ============================================================================

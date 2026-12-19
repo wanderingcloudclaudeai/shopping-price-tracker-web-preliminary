@@ -1,6 +1,18 @@
-<!-- FILE START: 2026-12-19T21:26:43Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
+<!-- FILE START: 2026-12-19T21:57:31Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
 # Changelog
 All times are UTC (ISO 8601). Brief = "Shopping-Price-Tracker-ProjectSpecifications-Brief-[AlwaysUpdated]".
+
+## 1.0.6 — 2026-12-19T21:57:31Z (brief v1.0.5, updated)
+### Baseline
+- **1.0** v1.0.5 copied to `v1.0.5/` and published at `/v1.0.5/`, next to `/v1.0.4/`, `/v1.0.3/` and `/v1.0.2/`. It has its own IndexedDB (`spt-v105`), settings key and offline cache.
+### Added
+- **2.16** History → "Find products to compare": type a product name, part of one, or a shop abbreviation ("ppr twl"). Tap results to draw those products' price histories on the same graph, and tap again to remove them. Picked products stay listed after the search is cleared.
+- **3.33** OCR receipt scan on the Receipt screen (🔍 Scan receipt / 🖼 Scan a saved photo):
+  - **On-device**: Tesseract.js, loaded the first time it is used, plus a rule-based reader. It picks out the store, address, city/town, date (ambiguous day/month flagged), 24 h time, currency, item lines with pack size and unit, "2 @ 6.00" quantity lines, discount lines, subtotal, tax and total.
+  - **AI vision**: Claude (`claude-opus-5-5`) with your own API key, the recorded extraction prompt and a JSON schema. It asks before the first photo is sent, and if it fails (bad key, offline, declined) it falls back to on-device. The key is stored only in this browser and can be removed in Settings; it is never in data files or exports.
+  - **Review screen**: every field can be edited, unsure fields are highlighted, lines can be added or deleted, names are matched to known products and synonyms (2.15), and the line totals are checked against the printed total. "Fill receipt form" copies the values in; nothing is saved until Save receipt. The raw text, method and printed total are kept with the receipt.
+  - The Receipt screen gains address, city/town and country fields, and brand, bundle price and bundle qty columns.
+- Tests: 187 checks. Tesseract.js and the Anthropic API are mocked, so the tests run offline and deterministically. Includes a v1.0.5 baseline smoke test.
 
 ## 1.0.5 — 2026-12-19T21:26:43Z (brief v1.0.5)
 ### Baseline
@@ -92,4 +104,4 @@ All times are UTC (ISO 8601). Brief = "Shopping-Price-Tracker-ProjectSpecificati
 
 ## 1.0.0 — 2026-12-08T02:30:00Z
 - First build: add/edit, records, price history graph, store comparison, period comparisons, CSV/XML data file, ZIP export/import with merge, Google Drive / OneDrive backup.
-<!-- FILE END: 2026-12-19T21:26:43Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
+<!-- FILE END: 2026-12-19T21:57:31Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->

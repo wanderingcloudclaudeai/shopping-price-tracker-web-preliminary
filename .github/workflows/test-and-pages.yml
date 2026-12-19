@@ -5,6 +5,7 @@
 # (brief 4.6) and publish the app to GitHub Pages from main (brief 4.8).
 # Version 1.0.5
 # VERSION HISTORY
+# - 1.0.7 (2026-12-19T21:57:31Z) Also publish the v1.0.5 baseline at /v1.0.5/.
 # - 1.0.6 (2026-12-19T21:26:43Z) Also publish the v1.0.4 baseline at /v1.0.4/.
 # - 1.0.5 (2026-12-16T17:21:27Z) Check CHECKSUMS.sha256; publish the v1.0.3 baseline at
 #         /v1.0.3/ and the checksum list.
@@ -82,6 +83,7 @@ jobs:
           cp -r v1.0.2 _site/v1.0.2
           cp -r v1.0.3 _site/v1.0.3
           cp -r v1.0.4 _site/v1.0.4
+          cp -r v1.0.5 _site/v1.0.5
           cp CHECKSUMS.sha256 _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

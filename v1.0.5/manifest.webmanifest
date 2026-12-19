@@ -1,0 +1,21 @@
+{
+  "_file_start": "2026-12-19T21:26:43Z",
+  "_copyright": "Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)",
+  "name": "Shopping Price Tracker (v1.0.5 baseline)",
+  "short_name": "Tracker 1.0.5",
+  "description": "Track shopping prices, compare stores and see price history. v1.0.5 (2026-12-19T21:26:43Z)",
+  "start_url": "shopping_price_checker.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#1f6feb",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "_file_end": "2026-12-19T21:26:43Z"
+}
