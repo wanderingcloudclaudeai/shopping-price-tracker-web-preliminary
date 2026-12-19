@@ -1,13 +1,25 @@
 <!DOCTYPE html>
 <!--
   ============================================================================
-  FILE START: 2026-12-16T17:21:27Z
+  FILE START: 2026-12-19T21:26:43Z
   Shopping Price Tracker — single-file HTML web app
   File name: shopping_price_checker.html (brief 3.7)
-  Version: 1.0.4   ·   Data schema version: 3 (unchanged)
+  Version: 1.0.5   ·   Data schema version: 3 (unchanged)
   Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
   ============================================================================
   VERSION HISTORY
+  - 1.0.5 (2026-12-19T21:26:43Z) Brief v1.0.5:
+          * 1.0  v1.0.4 kept as a third baseline at /v1.0.4/ (own storage)
+          * 2.15 similar products: synonym groups (Settings) and matching
+                 names, so products with different SKU/barcode can be
+                 compared and drawn together on the price history graph
+          * 3.31 every photo slot (and the receipt) has a camera button and
+                 a separate "choose from gallery/files" button
+          * 3.32 Settings: undo levels (default 10, max 999) — multi-step
+                 undo; daily snapshots kept (default 10, max 999)
+          * 11.1 Android: "Open existing data file" no longer greys out
+                 .csv/.xml files (MIME filter removed on Android); asks for
+                 edit permission and explains what to do if it is refused
   - 1.0.4 (2026-12-16T17:21:27Z) Brief v1.0.4:
           * 1.0  v1.0.3 kept as a second baseline at /v1.0.3/ (own storage)
           * 2.13 View button before Edit: every field and all photos, large
@@ -250,7 +262,8 @@
     <div class="row" style="margin-top:10px; align-items:flex-start">
       <div><div class="muted" style="margin-bottom:3px">Receipt photo</div><img id="imgReceipt" class="photo" alt="Receipt photo"></div>
       <div class="row">
-        <label class="btn" style="margin:0">📷 Receipt photo<input id="fileReceipt" type="file" accept="image/*" capture="environment" hidden></label>
+        <label class="btn" style="margin:0" data-tip="upload">📷 Receipt photo<input id="fileReceipt" type="file" accept="image/*" capture="environment" hidden></label>
+        <label class="btn" style="margin:0" data-tip="browse">🖼 Choose photo…<input id="fileReceiptBrowse" type="file" accept="image/*" hidden></label>
         <button class="btn" id="rcGeo" type="button">📍 Geotag store</button>
       </div>
     </div>
@@ -317,6 +330,8 @@
       <div><label>To date</label><input id="hTo" type="date"></div>
       <div><label>Last N data points (blank = all)</label><input id="hLastN" type="number" min="1"></div>
     </div>
+    <label style="display:flex; gap:8px; align-items:center; margin-top:10px; font-size:14px; color:var(--ink)"><input type="checkbox" id="hSimilar"> Include similar products (synonyms and matching names, any barcode / SKU)</label>
+    <p class="muted" id="hSimNote"></p>
     <div class="row" style="margin-top:10px">
       <div style="flex:1; min-width:200px"><label id="hTargetLabel">Target standard cost</label><input id="hTarget" type="number" step="any" min="0"></div>
       <button class="btn" id="hTargetSave" style="align-self:flex-end">Set target</button>
@@ -346,6 +361,8 @@
       <div><label>Last N points per store</label><input id="cLastN" type="number" min="1"></div>
     </div>
     <label style="display:flex; gap:8px; align-items:center; margin-top:10px; font-size:14px; color:var(--ink)"><input type="checkbox" id="cConvert"> <span id="cConvertLabel">Show all prices in my home currency</span></label>
+    <label style="display:flex; gap:8px; align-items:center; margin-top:10px; font-size:14px; color:var(--ink)"><input type="checkbox" id="cSimilar"> Include similar products (synonyms and matching names, any barcode / SKU)</label>
+    <p class="muted" id="cSimNote"></p>
     <p class="muted" id="cNote"></p>
     <div style="margin-top:10px"><label>Stores (tap to include/exclude)</label><div id="cStores" class="row"></div></div>
   </div>
@@ -471,7 +488,7 @@
   </div>
   <div class="card">
     <h2>Snapshots and undo</h2>
-    <p class="muted">A snapshot of your data is kept automatically once per day the app is used (last 10).</p>
+    <p class="muted">A snapshot of your data is kept automatically once per day the app is used (last <span id="snapN">10</span>). Undo keeps up to <span id="undoN">10</span> steps this session. Change both in Settings.</p>
     <div class="row" style="margin-bottom:8px"><button class="btn" id="btnUndo" disabled>↶ Undo last change</button></div>
     <div class="tablewrap"><table id="snapTable"></table></div>
   </div>
@@ -488,8 +505,16 @@
       <div><label>Default country</label><select id="sCountry"></select></div>
       <div><label>Home currency</label><select id="sCurrency"></select></div>
       <div><label>Price alert threshold (%)</label><input id="sAlertPct" type="number" min="1" max="90"></div>
+      <div><label>Undo levels (1–999, default 10)</label><input id="sUndoLevels" type="number" min="1" max="999" step="1"></div>
+      <div><label>Daily snapshots kept (1–999, default 10)</label><input id="sSnapLevels" type="number" min="1" max="999" step="1"></div>
     </div>
     <div class="row" style="margin-top:10px"><button class="btn" id="sDetect" type="button">📍 Detect country from my location</button><span class="muted" id="sDetectInfo"></span></div>
+  </div>
+  <div class="card">
+    <h2>Similar products (synonyms)</h2>
+    <p class="muted">One group per line, names separated by commas, e.g. <code>toilet paper, bathroom tissue, TP</code>. When "Include similar products" is ticked on Price history or Compare stores, records whose names are in the same group, or where one name contains the other (e.g. "Paper Towel" and "Paper Towels 6 pack"), are shown together even when the barcode / SKU differs. Only the same kind of unit is combined (weight, volume or count), so prices are still compared per 100 g / 100 ml / unit. Synonyms are saved with your data and in ZIP exports.</p>
+    <textarea id="sSynonyms" rows="4" style="width:100%" placeholder="toilet paper, bathroom tissue, TP&#10;soda, soft drink, pop"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="sSynSave" type="button">Save synonyms</button><span class="muted" id="sSynInfo"></span></div>
   </div>
   <div class="card">
     <h2>Currencies</h2>
@@ -534,7 +559,7 @@
   </div>
   <div class="card" style="margin-top:14px">
     <h2>About</h2>
-    <p class="muted">shopping_price_checker.html · version <span id="appVersion"></span> · data schema <span id="schemaVersion"></span> · baselines (separate data): <a href="v1.0.3/shopping_price_checker.html">v1.0.3</a> · <a href="v1.0.2/shopping_price_checker.html">v1.0.2</a></p>
+    <p class="muted">shopping_price_checker.html · version <span id="appVersion"></span> · data schema <span id="schemaVersion"></span> · baselines (separate data): <a href="v1.0.4/shopping_price_checker.html">v1.0.4</a> · <a href="v1.0.3/shopping_price_checker.html">v1.0.3</a> · <a href="v1.0.2/shopping_price_checker.html">v1.0.2</a></p>
     <ul class="muted" style="margin:0; padding-left:18px">
       <li>Cost per unit uses the sale price when one is entered (brief 5.1). A bundle sets the sale price to bundle price ÷ bundle quantity (3.23).</li>
       <li>Prices are grouped by product name plus unit type, so per-sheet and per-roll prices are not mixed (5.2). Grams/kilograms/ounces/pounds count as one type, shown per 100 g; millilitres/litres/fluid ounces as one type, shown per 100 ml.</li>
@@ -546,7 +571,7 @@
 </section>
 </main>
 <footer class="copyright"><div>Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)</div>
-  <div id="footerVersion">Shopping Price Tracker · version 1.0.4</div></footer>
+  <div id="footerVersion">Shopping Price Tracker · version 1.0.5</div></footer>
 
 <!-- Pickers shared by inputs -->
 <datalist id="dlProducts"></datalist><datalist id="dlBrands"></datalist><datalist id="dlStores"></datalist>
@@ -594,7 +619,7 @@
 // Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 // ============================================================================
 'use strict';
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.0.5';
 const SCHEMA_VERSION = 3;   // brief 4.10 — bump when record fields change
 
 // ---- Record schema: brief 1.3 fields plus additions ----
@@ -660,10 +685,10 @@ let settings = {};
 let rates = null;          // { source, date, fetched_at, rates: { CODE: units per USD } }
 let fileHandle = null;
 let pendingImport = null;
-let undoState = null;
+let undoStack = [];        // brief 3.32: multi-step undo (Settings → Undo levels)
 let editing = { images: {}, names: {} };   // form photo values + original file names
 const imgCache = new Map();                // JPEG-file photos: name → data URL (brief 3.20)
-function emptyMeta() { return { list:[], targets:{}, basket:[], stores:{}, receipts:{}, categories:[] }; }
+function emptyMeta() { return { list:[], targets:{}, basket:[], stores:{}, receipts:{}, categories:[], synonyms:[] }; }   // synonyms: brief 2.15 (groups of names)
 function normaliseMeta(m) { const e = emptyMeta(); m = m && typeof m === 'object' ? m : {}; for (const k in e) if (m[k] == null || typeof m[k] !== typeof e[k] || Array.isArray(m[k]) !== Array.isArray(e[k])) m[k] = e[k]; return m; }
 
 // ---- Small helpers ----
@@ -739,6 +764,28 @@ function productLabel(k) {
   const per = fam === 'mass' ? '100 g' : fam === 'volume' ? '100 ml' : fam;
   return (r ? r.product : p) + ` (per ${per})`;
 }
+// ---- Similar products (brief 2.15) ----
+// Two product names are "similar" when (a) they are in the same synonym group
+// (Settings → Similar products), or (b) one name contains the other starting at
+// a word boundary (at least 3 letters), e.g. "Paper Towel" ⊂ "Paper Towels 6 pack".
+// Only records with the same unit family (mass / volume / count) are combined, so
+// standard cost (per 100 g / 100 ml / unit) still compares fairly.
+const normName = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function containsWord(long, short) { return short.length >= 3 && new RegExp('(^|[^a-z0-9])' + reEsc(short)).test(long); }
+function synonymGroupsOf(name) { const n = normName(name); return (meta.synonyms || []).filter(g => g.some(t => { t = normName(t); return t && (n === t || containsWord(n, t)); })); }
+function namesSimilar(a, b) {
+  a = normName(a); b = normName(b); if (!a || !b) return false; if (a === b) return true;
+  const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+  if (containsWord(l, s)) return true;
+  const ga = synonymGroupsOf(a); return ga.length > 0 && synonymGroupsOf(b).some(g => ga.includes(g));
+}
+function similarKeys(key) {
+  if (!key) return new Set(); const [p, fam] = key.split('|'); const name = (records.find(r => productKey(r) === key) || {}).product || p;
+  return new Set([key, ...records.filter(r => unitInfo(r.unit).family === fam && namesSimilar(name, r.product)).map(productKey)]);
+}
+function keyMatcher(key, similar) { if (!similar) return r => productKey(r) === key; const ks = similarKeys(key); return r => ks.has(productKey(r)); }
+function similarNote(key, similar) { if (!key || !similar) return ''; const ks = [...similarKeys(key)].filter(k => k !== key); return ks.length ? 'Also showing: ' + ks.map(productLabel).join(' · ') : 'No similar products found (add synonyms in Settings).'; }
 const measureOf = (r, m) => m === 'std' ? stdCost(r) : m === 'price' ? num(r.price) : m === 'cost_per_unit' ? num(r.cost_per_unit) : effectivePrice(r);
 const regularOf = (r, m) => m === 'std' ? stdRegular(r) : num(r.price);
 const isMoneyMeasure = m => m === 'price' || m === 'effective_price';
@@ -865,14 +912,26 @@ async function takeDailySnapshot() {
   const snaps = (await idb.get('snapshots')) || [], d = todayISO();
   if (snaps.some(s => s.date === d)) return;
   snaps.push({ date: d, at: nowISO(), count: records.length, csv: toCSV(records), meta: clone(meta) });
-  while (snaps.length > 10) snaps.shift();
+  while (snaps.length > snapLevels()) snaps.shift();   // 3.32
   await idb.set('snapshots', snaps);
 }
-function checkpoint(label) { undoState = { label, records: clone(records), meta: clone(meta), extra: [...EXTRA] }; $('#btnUndo').disabled = false; $('#btnUndo').textContent = '↶ Undo: ' + label; }
+// Undo levels and snapshot count (brief 3.32): default 10, 1–999.
+// Each undo level holds a copy of the records in memory for this session only.
+const clampLevels = v => Math.min(999, Math.max(1, Math.round(num(v) || 10)));
+const undoLevels = () => clampLevels(settings.undoLevels);
+const snapLevels = () => clampLevels(settings.snapLevels);
+function updateUndoBtn() {
+  const t = undoStack[undoStack.length - 1]; $('#btnUndo').disabled = !t;
+  $('#btnUndo').textContent = t ? '↶ Undo: ' + t.label + (undoStack.length > 1 ? ` (${undoStack.length} steps)` : '') : '↶ Undo last change';
+}
+function checkpoint(label) {
+  undoStack.push({ label, records: clone(records), meta: clone(meta), extra: [...EXTRA] });
+  while (undoStack.length > undoLevels()) undoStack.shift();
+  updateUndoBtn();
+}
 async function undo() {
-  if (!undoState) return; records = undoState.records; meta = undoState.meta; EXTRA = undoState.extra; const l = undoState.label; undoState = null;
-  $('#btnUndo').disabled = true; $('#btnUndo').textContent = '↶ Undo last change';
-  await saveData(); toast('Undone: ' + l);
+  const u = undoStack.pop(); if (!u) return; records = u.records; meta = u.meta; EXTRA = u.extra; updateUndoBtn();
+  await saveData(); toast('Undone: ' + u.label + (undoStack.length ? ` · ${undoStack.length} more step(s) can be undone` : ''));
 }
 $('#btnUndo').onclick = undo;
 function renderReminder() {
@@ -946,8 +1005,16 @@ async function showSettings() {
   $('#sGClient').value = settings.gClient || ''; $('#sGFolder').value = settings.gFolder || '';
   $('#sMsClient').value = settings.msClient || ''; $('#sMsFolder').value = settings.msFolder || 'ShoppingPriceTracker';
   $('#sRedirect').textContent = redirectUri(); $('#appVersion').textContent = APP_VERSION; $('#schemaVersion').textContent = SCHEMA_VERSION;
+  $('#sUndoLevels').value = undoLevels(); $('#sSnapLevels').value = snapLevels();
+  $('#sSynonyms').value = (meta.synonyms || []).map(g => g.join(', ')).join('\n'); $('#sSynInfo').textContent = '';
   renderCurrencyList(); ratesInfo(); renderInstallInfo();
 }
+// Synonym groups (brief 2.15): one group per line, comma separated
+function parseSynonyms(text) { return text.split(/\r?\n/).map(l => [...new Set(l.split(',').map(t => t.trim()).filter(Boolean))]).filter(g => g.length > 1); }
+$('#sSynSave').onclick = async () => {
+  const g = parseSynonyms($('#sSynonyms').value); checkpoint('edit synonyms'); meta.synonyms = g; await saveData();
+  $('#sSynonyms').value = g.map(x => x.join(', ')).join('\n'); $('#sSynInfo').textContent = `${g.length} group(s) saved`; toast('Synonyms saved');
+};
 $('#sEmail').addEventListener('input', async e => $('#sUserId').value = await computeUserId(e.target.value));
 // Choosing a country ticks its currency
 $('#sCountry').addEventListener('change', () => { const c = COUNTRY_CURRENCY[$('#sCountry').value]; if (c && !settings.currencies.includes(c)) { settings.currencies.push(c); renderCurrencyList(); toast(`${c} added to your currencies`); } });
@@ -957,6 +1024,9 @@ $('#btnSaveSettings').onclick = async () => {
   settings.country = $('#sCountry').value || settings.country; settings.currency = $('#sCurrency').value || 'TTD';
   if (!settings.currencies.includes(settings.currency)) settings.currencies.push(settings.currency);
   settings.alertPct = num($('#sAlertPct').value) || 10;
+  settings.undoLevels = clampLevels($('#sUndoLevels').value); settings.snapLevels = clampLevels($('#sSnapLevels').value);   // 3.32
+  $('#sUndoLevels').value = settings.undoLevels; $('#sSnapLevels').value = settings.snapLevels;
+  while (undoStack.length > settings.undoLevels) undoStack.shift(); updateUndoBtn();
   settings.gClient = $('#sGClient').value.trim(); settings.gFolder = $('#sGFolder').value.trim();
   settings.msClient = $('#sMsClient').value.trim(); settings.msFolder = $('#sMsFolder').value.trim() || 'ShoppingPriceTracker';
   saveSettings(); toast('Settings saved'); refreshCurrencyPickers(); refreshAll();
@@ -1069,7 +1139,8 @@ function renderImgSlots() {
       ${src ? `<img class="photo" src="${src}" alt="${esc(label)} photo">` : `<div class="photo" role="img" aria-label="No ${esc(label)} photo"></div>`}
       <div class="mode">${v ? (isFile ? 'JPEG file: ' + esc(v.slice(5)) + (src ? '' : ' (not on this device)') : 'Base64 (in data file)' + (editing.names[f] ? ' · ' + esc(editing.names[f]) : '')) : 'No photo'}</div>
       <div class="row">
-        <label class="btn" style="margin:0; padding:8px 10px" data-tip="upload">📷<input type="file" accept="image/*" capture="environment" hidden data-up="${f}"></label>
+        <label class="btn" style="margin:0; padding:8px 10px" data-tip="upload" aria-label="Take ${esc(label)} photo">📷<input type="file" accept="image/*" capture="environment" hidden data-up="${f}"></label>
+        <label class="btn" style="margin:0; padding:8px 10px" data-tip="browse" aria-label="Choose ${esc(label)} photo">🖼<input type="file" accept="image/*" hidden data-up="${f}" data-browse="1"></label>
         <button type="button" class="btn" style="padding:8px 8px" data-toggle="${f}" ${v ? '' : 'disabled'}>${isFile ? '⇄ Base64' : '⇄ JPEG'}</button>
         <button type="button" class="btn" style="padding:8px 10px" data-clearimg="${f}" ${v ? '' : 'disabled'} aria-label="Remove ${esc(label)} photo">✕</button>
       </div></div>`; }).join('');
@@ -1366,7 +1437,8 @@ $('#rcTable').addEventListener('change', e => {
 function rcReset() { rcHeader(); for (let i = 0; i < 3; i++) rcAddRow(); $('#rcDate').value = todayISO(); $('#rcTime').value = ''; fillCurrencySelect($('#rcCurrency'), homeCur()); receiptPhoto = ''; $('#imgReceipt').removeAttribute('src'); rcTotal(); }
 $('#rcAddRow').onclick = () => rcAddRow();
 $('#rcClear').onclick = () => { if (confirm('Clear this receipt?')) { rcReset(); $('#rcStore').value = $('#rcLat').value = $('#rcLng').value = ''; } };
-$('#fileReceipt').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; receiptPhoto = await shrinkImage(f, 1200); $('#imgReceipt').src = receiptPhoto; };
+$('#fileReceipt').onchange = $('#fileReceiptBrowse').onchange = async e => {   // 3.31: camera or gallery
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; receiptPhoto = await shrinkImage(f, 1200); $('#imgReceipt').src = receiptPhoto; };
 $('#rcGeo').onclick = () => geotag((la, ln) => { $('#rcLat').value = la.toFixed(6); $('#rcLng').value = ln.toFixed(6); suggestStore(la, ln, $('#rcStore')); });
 $('#rcStore').addEventListener('change', () => fillStoreFields($('#rcStore').value.trim(), { lat: $('#rcLat'), lng: $('#rcLng') }));
 $('#rcSave').onclick = async () => {
@@ -1593,8 +1665,9 @@ function barChart(el, legendEl, labels, stacks, yLabel) {
   legendEl.innerHTML = stacks.map((s, j) => `<span><i style="background:${PALETTE[j % PALETTE.length]}"></i>${esc(s.name)}</span>`).join('');
 }
 const tOf = r => Date.parse(r.date + 'T' + (r.time || '00:00') + ':00Z');
-function selectRecords(key, { store, from, to, lastN }) {
-  let list = view().filter(r => productKey(r) === key && r.date && (!store || r.store_name === store) && (!from || r.date >= from) && (!to || r.date <= to))
+function selectRecords(key, { store, from, to, lastN, similar }) {
+  const inKey = keyMatcher(key, similar);   // 2.15: optionally include similar products
+  let list = view().filter(r => inKey(r) && r.date && (!store || r.store_name === store) && (!from || r.date >= from) && (!to || r.date <= to))
     .sort((a,b) => (a.date + a.time).localeCompare(b.date + b.time));
   if (lastN > 0) list = list.slice(-lastN);
   return list;
@@ -1605,18 +1678,19 @@ function fmtMeasure(v, m, cur) { return v == null ? '—' : isMoneyMeasure(m) ? 
 // Price history (2.1, 2.2, 2.4, 2.6, 2.10) — discounted prices in their own colour (3.24)
 // ============================================================================
 function renderHistory() {
-  const key = $('#hProduct').value;
-  const stores = uniq(view().filter(r => productKey(r) === key).map(r => r.store_name));
+  const key = $('#hProduct').value, sim = $('#hSimilar').checked, inKey = keyMatcher(key, sim);
+  const stores = uniq(view().filter(inKey).map(r => r.store_name));
+  $('#hSimNote').textContent = similarNote(key, sim);
   fillSelect($('#hStore'), stores.map(s => [s, s]), true, 'All stores');
   const m = $('#hMeasure').value, mName = $('#hMeasure').selectedOptions[0].text;
-  const opt = { store: $('#hStore').value, from: $('#hFrom').value, to: $('#hTo').value, lastN: +$('#hLastN').value || 0 };
+  const opt = { store: $('#hStore').value, from: $('#hFrom').value, to: $('#hTo').value, lastN: +$('#hLastN').value || 0, similar: sim };
   const list = key ? selectRecords(key, opt) : [];
   const per = key ? unitInfo((list[0] || records.find(r => productKey(r) === key) || {}).unit).per : '';
   $('#hTargetLabel').textContent = `Target standard cost (per ${per || 'unit'})`; $('#hTarget').value = key && meta.targets[key] != null ? meta.targets[key] : '';
   const pts = list.filter(r => measureOf(r, m) != null);
-  const series = key ? [{ name: productLabel(key) + (opt.store ? ' @ ' + opt.store : '') + (m === 'price' ? '' : ' — price paid'),
+  const series = key ? [{ name: productLabel(key) + (sim ? ' + similar' : '') + (opt.store ? ' @ ' + opt.store : '') + (m === 'price' ? '' : ' — price paid'),
     points: pts.map(r => ({ t: tOf(r), y: measureOf(r, m), color: m !== 'price' && isDiscounted(r) ? SALE_COLOR : null,
-      note: r.store_name + (isDiscounted(r) ? ` · ${r.bundle_qty ? 'bundle' : 'sale'} (regular ${fmtMeasure(regularOf(r, m), m, curOf(r))})` : '') })) }] : [];
+      note: (sim ? r.product + ' · ' : '') + r.store_name + (isDiscounted(r) ? ` · ${r.bundle_qty ? 'bundle' : 'sale'} (regular ${fmtMeasure(regularOf(r, m), m, curOf(r))})` : '') })) }] : [];
   const anySale = m !== 'price' && pts.some(isDiscounted);
   if (anySale) series.push({ name: 'Regular price (no discount)', color: '#8a94a6', dash: true, width: 1.6, noDots: true, noCount: true, points: pts.map(r => ({ t: tOf(r), y: regularOf(r, m) })).filter(p => p.y != null) });
   const tgt = num(meta.targets[key]);
@@ -1624,7 +1698,7 @@ function renderHistory() {
   lineChart($('#hChart'), $('#hLegend'), series, mName, anySale ? [{ name: 'Discounted (sale / bundle) price', color: SALE_COLOR }] : []);
   let prev = null;
   $('#hTable').innerHTML = '<tr><th>Date</th><th>Store</th><th class="num">Price</th><th class="num">Size</th><th class="num">' + esc(mName) + '</th><th class="num">vs previous</th><th>Alerts</th></tr>' +
-    list.map(r => { const v = measureOf(r, m); const row = `<tr><td>${esc(r.date)} ${esc(r.time)}</td><td>${esc(r.store_name)}</td><td class="num">${money(effectivePrice(r), curOf(r))}${isDiscounted(r) ? ` <span class="pill sale" title="${esc(bundleText(r) || 'Regular ' + money(num(r.price), curOf(r)))}">${r.bundle_qty ? 'bundle' : 'sale'}</span>` : ''}</td><td class="num">${esc(r.quantity)} ${esc(r.unit)}</td><td class="num" ${isDiscounted(r) && m !== 'price' ? 'style="color:var(--sale)"' : ''}>${fmtMeasure(v, m, curOf(r))}</td>${pctCell(v, prev)}<td>${badges(alertsFor(r))}</td></tr>`; prev = v; return row; }).reverse().join('');
+    list.map(r => { const v = measureOf(r, m); const row = `<tr><td>${esc(r.date)} ${esc(r.time)}</td><td>${esc(r.store_name)}${sim ? ' · <span class="muted">' + esc(r.product) + '</span>' : ''}</td><td class="num">${money(effectivePrice(r), curOf(r))}${isDiscounted(r) ? ` <span class="pill sale" title="${esc(bundleText(r) || 'Regular ' + money(num(r.price), curOf(r)))}">${r.bundle_qty ? 'bundle' : 'sale'}</span>` : ''}</td><td class="num">${esc(r.quantity)} ${esc(r.unit)}</td><td class="num" ${isDiscounted(r) && m !== 'price' ? 'style="color:var(--sale)"' : ''}>${fmtMeasure(v, m, curOf(r))}</td>${pctCell(v, prev)}<td>${badges(alertsFor(r))}</td></tr>`; prev = v; return row; }).reverse().join('');
   renderPeriods(key, opt, m);
   renderSales(key, opt);
 }
@@ -1635,7 +1709,7 @@ $('#hTargetSave').onclick = async () => {
 };
 function renderPeriods(key, opt, m) {
   const end = Date.parse((opt.to || todayISO()) + 'T23:59:59Z');
-  const all = key ? view().filter(r => productKey(r) === key && (!opt.store || r.store_name === opt.store) && measureOf(r, m) != null) : [];
+  const inKey = keyMatcher(key, opt.similar), all = key ? view().filter(r => inKey(r) && (!opt.store || r.store_name === opt.store) && measureOf(r, m) != null) : [];
   const avg = (a, b) => { const v = all.filter(r => tOf(r) > a && tOf(r) <= b).map(r => measureOf(r, m)); return v.length ? { v: v.reduce((x,y) => x+y, 0) / v.length, n: v.length } : null; };
   const D = 864e5, periods = [['Day on day',1],['Week on week',7],['Month on month',30],['Year on year',365],['5 years on 5 years',1826]];
   $('#hPeriods').innerHTML = '<tr><th>Comparison</th><th class="num">Previous period</th><th class="num">Latest period</th><th class="num">Change</th></tr>' +
@@ -1643,7 +1717,7 @@ function renderPeriods(key, opt, m) {
       return `<tr><td>${name}</td><td class="num">${fmtMeasure(prev?.v, m)} <span class="muted">${prev ? '(' + prev.n + ')' : ''}</span></td><td class="num">${fmtMeasure(cur?.v, m)} <span class="muted">${cur ? '(' + cur.n + ')' : ''}</span></td>${pctCell(cur?.v, prev?.v)}</tr>`; }).join('');
 }
 function renderSales(key, opt) {
-  const list = key ? selectRecords(key, { from: opt.from, to: opt.to }) : [];
+  const list = key ? selectRecords(key, { from: opt.from, to: opt.to, similar: opt.similar }) : [];
   const by = {}; list.forEach(r => (by[r.store_name] ||= []).push(r));
   const rows = Object.entries(by).map(([s, rs]) => { const sales = rs.filter(isDiscounted);
     const disc = sales.map(r => (num(r.price) - num(r.sale_price)) / num(r.price) * 100);
@@ -1652,7 +1726,7 @@ function renderSales(key, opt) {
     rows.map(r => `<tr><td>${esc(r.s)}</td><td class="num">${r.n}</td><td class="num">${(r.k / r.n * 100).toFixed(0)}% (${r.k})</td><td class="num">${r.b}</td><td class="num">${r.avg == null ? '—' : r.avg.toFixed(1) + '%'}</td><td class="num">${r.max == null ? '—' : r.max.toFixed(1) + '%'}</td><td>${esc(r.last) || '—'}</td></tr>`).join('')
     : '<tr><td class="muted">No data.</td></tr>';
 }
-['#hProduct','#hStore','#hMeasure','#hFrom','#hTo','#hLastN'].forEach(s => $(s).addEventListener('input', renderHistory));
+['#hProduct','#hStore','#hMeasure','#hFrom','#hTo','#hLastN','#hSimilar'].forEach(s => $(s).addEventListener('input', renderHistory));
 
 // ============================================================================
 // Compare stores (2.3), optionally in the home currency (3.25)
@@ -1660,9 +1734,11 @@ function renderSales(key, opt) {
 let excludedStores = new Set();
 function renderCompare() {
   const key = $('#cProduct').value, m = $('#cMeasure').value, mName = $('#cMeasure').selectedOptions[0].text;
-  const opt = { from: $('#cFrom').value, to: $('#cTo').value }, lastN = +$('#cLastN').value || 0;
-  const stores = key ? uniq(view().filter(r => productKey(r) === key).map(r => r.store_name)) : [];
-  const curs = key ? uniq(view().filter(r => productKey(r) === key).map(curOf)) : [];
+  const sim = $('#cSimilar').checked, inKey = keyMatcher(key, sim);   // 2.15
+  const opt = { from: $('#cFrom').value, to: $('#cTo').value, similar: sim }, lastN = +$('#cLastN').value || 0;
+  const stores = key ? uniq(view().filter(inKey).map(r => r.store_name)) : [];
+  const curs = key ? uniq(view().filter(inKey).map(curOf)) : [];
+  $('#cSimNote').textContent = similarNote(key, sim);
   const conv = $('#cConvert').checked, home = homeCur();
   $('#cConvertLabel').textContent = `Show all prices in my home currency (${home})`;
   const val = r => { const v = measureOf(r, m); return conv ? convert(v, curOf(r), home) : v; };
@@ -1671,7 +1747,7 @@ function renderCompare() {
   const series = stores.filter(s => !excludedStores.has(s)).map(s => {
     const all = selectRecords(key, { ...opt, store: s, lastN }).filter(r => measureOf(r, m) != null);
     const list = all.filter(r => val(r) != null); missing += all.length - list.length;
-    return { name: s, list, points: list.map(r => ({ t: tOf(r), y: val(r), color: isDiscounted(r) ? SALE_COLOR : null, note: (isDiscounted(r) ? 'discounted · ' : '') + money(effectivePrice(r), curOf(r)) })) };
+    return { name: s, list, points: list.map(r => ({ t: tOf(r), y: val(r), color: isDiscounted(r) ? SALE_COLOR : null, note: (sim ? r.product + ' · ' : '') + (isDiscounted(r) ? 'discounted · ' : '') + money(effectivePrice(r), curOf(r)) })) };
   });
   $('#cNote').textContent = (curs.length > 1 && !conv ? `These stores use different currencies (${curs.join(', ')}) — tick the box to compare in ${home}. ` : '') + (missing ? `${missing} price(s) left out: no exchange rate loaded (Settings → Currencies).` : '');
   lineChart($('#cChart'), $('#cLegend'), series, mName + (conv ? ` (${home})` : ''), series.some(s => s.list.some(isDiscounted)) ? [{ name: 'Discounted price', color: SALE_COLOR }] : []);
@@ -1684,7 +1760,7 @@ function renderCompare() {
     rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(conv ? home : r.cur)}</td><td class="num">${fm(r.latest)}</td><td>${esc(r.date)}</td>${pctCell(r.latest, cheapest)}<td class="num">${fm(r.avg)}</td><td class="num">${fm(r.min)}</td><td class="num">${fm(r.max)}</td><td class="num">${r.n}</td></tr>`).join('');
 }
 $('#cStores').onclick = e => { const b = e.target.closest('[data-store]'); if (!b) return; const s = b.dataset.store; excludedStores.has(s) ? excludedStores.delete(s) : excludedStores.add(s); renderCompare(); };
-['#cProduct','#cMeasure','#cFrom','#cTo','#cLastN','#cConvert'].forEach(s => $(s).addEventListener('input', () => { if (s === '#cProduct') excludedStores.clear(); renderCompare(); }));
+['#cProduct','#cMeasure','#cFrom','#cTo','#cLastN','#cConvert','#cSimilar'].forEach(s => $(s).addEventListener('input', () => { if (s === '#cProduct') excludedStores.clear(); renderCompare(); }));
 
 // ============================================================================
 // Shopping list (2.5) and cheapest by country (2.12)
@@ -1937,8 +2013,9 @@ async function renderDataInfo() {
   $('#fileInfo').textContent = canLinkFile
     ? (fileHandle ? `Linked to "${fileHandle.name}". Every save writes this file, and it is re-loaded when the app opens. Lists, targets, stores, receipts and JPEG-file photos are kept in the browser and in ZIP exports.` : 'No file linked. Data is kept in this browser. Create or open a CSV file to keep the live data in a file on this device.')
     : 'This browser cannot keep a file linked. Data is kept in this browser; use "Load CSV/XML" and "Download CSV" to work with a file.';
+  if (isAndroid) $('#fileInfo').textContent += ' Android: if a file cannot be tapped in the picker, or permission to edit it is refused, use "Load CSV/XML…" (it reads any .csv/.xml) and "Download CSV" to save.';
   ['#btnLinkNew','#btnLinkOpen','#btnUnlink'].forEach(s => $(s).hidden = !canLinkFile);
-  $('#btnUnlink').disabled = !fileHandle;
+  $('#btnUnlink').disabled = !fileHandle; $('#snapN').textContent = snapLevels(); $('#undoN').textContent = undoLevels();
   const snaps = (await idb.get('snapshots')) || [];
   $('#snapTable').innerHTML = snaps.length ? '<tr><th>Day</th><th>Taken (UTC)</th><th class="num">Records</th><th></th></tr>' +
     snaps.slice().reverse().map(s => `<tr><td>${esc(s.date)}</td><td>${esc(s.at.slice(11,19))}</td><td class="num">${s.count}</td><td><button class="btn small" data-snap="${esc(s.at)}">Restore</button></td></tr>`).join('')
@@ -1952,19 +2029,36 @@ $('#snapTable').onclick = async e => {
   checkpoint('restore snapshot'); records = parseCSV(s.csv); meta = normaliseMeta(clone(s.meta)); await saveData(); renderDataInfo();
   toast('Snapshot restored', 7000, { label:'Undo', fn: undo });
 };
-const pickerTypes = [{ description:'Price data (CSV or XML)', accept:{ 'text/csv':['.csv'], 'text/xml':['.xml'] } }];
+const pickerTypes = [{ description:'Price data (CSV or XML)', accept:{ 'text/csv':['.csv'], 'text/comma-separated-values':['.csv'], 'application/csv':['.csv'], 'text/xml':['.xml'], 'application/xml':['.xml'] } }];
+// Brief 11.1: Android's file picker filters by MIME type, and phones often label a
+// .csv as text/comma-separated-values or application/octet-stream, so with a
+// text/csv filter the file is greyed out and cannot be tapped. That is a filter
+// problem, not a permission problem: on Android the picker opens unfiltered and
+// the file name is checked afterwards.
+const isAndroid = /Android/i.test(navigator.userAgent);
+const openPickerOptions = () => isAndroid ? {} : { types: pickerTypes, excludeAcceptAllOption: false };
+// Ask for permission to save into the chosen file; explain and ask again once.
+async function ensureWritePermission(h) {
+  const ask = async () => { try { return (await h.queryPermission({ mode:'readwrite' })) === 'granted' || (await h.requestPermission({ mode:'readwrite' })) === 'granted'; } catch (e) { console.warn(e); return false; } };
+  if (await ask()) return true;
+  if (!confirm(`Permission to save changes into "${h.name}" was not given.\n\nWhen the browser asks, tap "Allow" / "Edit files". On Android, keep the file in a folder you can write to (Downloads or Documents); files inside another app's folder or a read-only cloud folder cannot be edited.\n\nOK = ask again\nCancel = load the data without linking the file`)) return false;
+  return ask();
+}
 $('#btnLinkNew').onclick = async () => {
   try { fileHandle = await showSaveFilePicker({ suggestedName:'shopping-price-tracker-data.csv', types: pickerTypes });
     await idb.set('fileHandle', fileHandle); await saveData(); renderDataInfo(); toast('Data file created'); } catch (e) { if (e.name !== 'AbortError') toast(e.message); }
 };
 $('#btnLinkOpen').onclick = async () => {
-  try { const [h] = await showOpenFilePicker({ types: pickerTypes });
+  if (!('showOpenFilePicker' in window)) return $('#fileOpenFallback').click();
+  try { const [h] = await showOpenFilePicker(openPickerOptions());
     if (!/\.(csv|xml)$/i.test(h.name)) return toast('Only a .csv or .xml file can be linked as the data file', 5000);
-    const text = await (await h.getFile()).text();
+    const file = await h.getFile();
+    if (!(await ensureWritePermission(h))) { toast('Loaded without linking — use "Download CSV" to save a copy', 6000); return importData(h.name, await file.arrayBuffer()); }
+    const text = await file.text();
     const incoming = text.trim() ? (h.name.toLowerCase().endsWith('.xml') ? parseXML(text) : parseCSV(text)) : [];
     if (records.length && incoming.length) { pendingImport = { records: incoming, linkHandle: h }; openImportDialog(`"${h.name}" has ${incoming.length} records; you have ${records.length} now.`); }
     else { fileHandle = h; await idb.set('fileHandle', h); records = incoming.length ? incoming : records; await saveData(); renderDataInfo(); toast('Data file linked'); }
-  } catch (e) { if (e.name !== 'AbortError') toast(e.message); }
+  } catch (e) { if (e.name !== 'AbortError') { toast(`Could not open the file (${e.message}). Use "Load CSV/XML…" instead.`, 6000); console.warn(e); } }
 };
 $('#btnUnlink').onclick = async () => { fileHandle = null; await idb.del('fileHandle'); setStatus(); renderDataInfo(); toast('File unlinked (data kept in browser)'); };
 $('#fileOpenFallback').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) importData(f.name, await f.arrayBuffer()); };
@@ -2029,6 +2123,7 @@ function mergeMeta(base, inc, preferNew) {
   for (const [n, s] of Object.entries(inc.stores)) { const b = base.stores[n] ||= {}; for (const f in s) if (!b[f] || preferNew) b[f] = s[f]; }
   for (const [id, r] of Object.entries(inc.receipts)) if (!base.receipts[id]) base.receipts[id] = r;
   inc.categories.forEach(c => { if (!base.categories.includes(c)) base.categories.push(c); });
+  (inc.synonyms || []).forEach(g => { if (!base.synonyms.some(x => x.join('|') === g.join('|'))) base.synonyms.push(g); });   // 2.15
 }
 $('#importPreferNew').onchange = () => pendingImport && updateImportSummary();
 async function finishImport(mode) {
@@ -2199,7 +2294,11 @@ const TIPS = {
   btnDup:'Make a copy of this entry as a new record, dated today, ready to edit and save.', btnDelete:'Delete this record (Undo is offered).',
   sCurrency:'Your home currency, used for totals and conversions.', sCountry:'Your default country; new stores use it.', sGenRates:'Get current rates from the internet and save currency_converter.csv (replaces the previous file).',
   sLoadRates:'Use rates from a currency_converter.csv file on this device.', sLiveRates:'When online, refresh exchange rates automatically.', sDetect:'Detect your country from your location.',
-  cConvert:'Convert every store\'s prices to your home currency before comparing.', upload:'Take or choose a photo.',
+  cConvert:'Convert every store\'s prices to your home currency before comparing.', upload:'Take a photo with the camera.', browse:'Choose a photo already on this device (gallery or files).',
+  hSimilar:'Also show products with similar names or synonyms (different barcode / SKU) on the graph and tables.', cSimilar:'Also compare products with similar names or synonyms (different barcode / SKU).',
+  sSynonyms:'One group per line, names separated by commas.', sSynSave:'Save the synonym groups.',
+  sUndoLevels:'How many changes Undo can step back (1–999). Each step keeps a copy of your records in memory; with many thousands of records keep it at 50 or less.',
+  sSnapLevels:'How many daily snapshots to keep (1–999). Each snapshot is a full copy of the data in the browser.',
   btnCancel:'Stop editing without saving and go back to Records.', recSelAll:'Tick or untick every record shown by the current search and filters.',
   recSaveImgs:'Save all photos of the ticked records into a folder you choose (you can make a new one). File names describe the product.',
   btnOpenWeb:'Open the app\'s web address in the browser.', viewEdit:'Edit this record.', viewDup:'Copy this record as a new entry.', viewClose:'Close this view.',
@@ -2208,7 +2307,7 @@ function tipFor(el) {
   const key = el.name || el.id || el.dataset.tip;
   if (key && TIPS[key]) return TIPS[key];
   if (el.dataset.toggle) return el.textContent.includes('JPEG') ? 'Save this photo as a JPEG file (using its original file name) and keep only the file name in the data file' : 'Embed this photo in the data file as Base64 again';
-  if (el.dataset.up) return 'Take or choose a photo';
+  if (el.dataset.up) return el.dataset.browse ? 'Choose a photo from the gallery or files' : 'Take a photo with the camera';
   const lab = el.id && $(`label[for="${CSS.escape(el.id)}"]`);
   return (lab && lab.textContent.trim()) || el.getAttribute('aria-label') || el.placeholder || el.textContent.trim() || '';
 }
@@ -2242,4 +2341,4 @@ function refreshAll() { refreshPickers(); setStatus(); if (currentScreen !== 'ad
 </script>
 </body>
 </html>
-<!-- FILE END: 2026-12-16T17:21:27Z — shopping_price_checker.html v1.0.4 · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
+<!-- FILE END: 2026-12-19T21:26:43Z — shopping_price_checker.html v1.0.5 · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->

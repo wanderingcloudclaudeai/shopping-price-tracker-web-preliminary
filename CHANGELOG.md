@@ -1,6 +1,18 @@
-<!-- FILE START: 2026-12-16T17:21:27Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
+<!-- FILE START: 2026-12-19T21:26:43Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
 # Changelog
 All times are UTC (ISO 8601). Brief = "Shopping-Price-Tracker-ProjectSpecifications-Brief-[AlwaysUpdated]".
+
+## 1.0.5 — 2026-12-19T21:26:43Z (brief v1.0.5)
+### Baseline
+- **1.0** v1.0.4 copied to `v1.0.4/` and published at `/v1.0.4/`, next to `/v1.0.3/` and `/v1.0.2/`. It has its own IndexedDB (`spt-v104`), settings key and offline cache, and its footer reads "version 1.0.4 (baseline)".
+### Added
+- **2.15** Similar products: on History and Compare, "Include similar products" brings in records with a different barcode or SKU whose name is in the same synonym group, or whose name contains the other from a word start (≥ 3 letters). Only the same unit type is combined. Synonym groups are set in Settings → Similar products (one group per line) and saved in the data and in ZIP exports.
+- **3.31** Every photo slot (6), and the receipt, now has two buttons: 📷 camera and 🖼 gallery/files (no camera forced).
+- **3.32** Settings → Undo levels (default 10, 1–999) gives multi-step undo, and the button shows how many steps are left. Settings → Daily snapshots kept (default 10, 1–999). Recommendation: 999 is allowed, but each undo step keeps a copy of the records in memory, so keep it at 50 or less with many thousands of records.
+- Proposals for the brief, including **3.33 OCR receipt scan** with the AI extraction prompt and JSON schema (`docs/Brief-Proposals_v1.0.5_2026-12-19T212643Z.md`).
+- Tests: 150 checks, including an Android (phone user agent) run of "Open existing data file" and a smoke test for the v1.0.4 baseline.
+### Fixed
+- **11.1** Android "Open existing data file…": files couldn't be selected. This was not a permission problem. The picker filtered by MIME type (`text/csv`), and Android often labels `.csv` files `text/comma-separated-values` or `application/octet-stream`, so they were greyed out. On Android the picker now opens with no filter and the file name is checked afterwards (desktop keeps the filter, with more CSV/XML MIME types). After choosing, the app asks for permission to edit the file. If that is refused, it explains what to do (allow when asked; keep the file in Downloads/Documents) and loads the data without linking. The Data screen also points Android users to "Load CSV/XML…".
 
 ## 1.0.4 — 2026-12-16T17:21:27Z (brief v1.0.4)
 ### Baseline
@@ -80,4 +92,4 @@ All times are UTC (ISO 8601). Brief = "Shopping-Price-Tracker-ProjectSpecificati
 
 ## 1.0.0 — 2026-12-08T02:30:00Z
 - First build: add/edit, records, price history graph, store comparison, period comparisons, CSV/XML data file, ZIP export/import with merge, Google Drive / OneDrive backup.
-<!-- FILE END: 2026-12-16T17:21:27Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
+<!-- FILE END: 2026-12-19T21:26:43Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->

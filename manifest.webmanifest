@@ -1,9 +1,9 @@
 {
-  "_file_start": "2026-12-16T17:21:27Z",
+  "_file_start": "2026-12-19T21:26:43Z",
   "_copyright": "Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)",
   "name": "Shopping Price Tracker",
   "short_name": "Price Tracker",
-  "description": "Track shopping prices, compare stores and see price history. v1.0.4 (2026-12-16T17:21:27Z)",
+  "description": "Track shopping prices, compare stores and see price history. v1.0.5 (2026-12-19T21:26:43Z)",
   "start_url": "shopping_price_checker.html",
   "scope": "./",
   "display": "standalone",
@@ -17,5 +17,5 @@
       "purpose": "any maskable"
     }
   ],
-  "_file_end": "2026-12-16T17:21:27Z"
+  "_file_end": "2026-12-19T21:26:43Z"
 }

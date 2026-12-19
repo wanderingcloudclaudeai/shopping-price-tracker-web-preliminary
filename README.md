@@ -1,11 +1,12 @@
-<!-- FILE START: 2026-12-16T17:21:27Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
+<!-- FILE START: 2026-12-19T21:26:43Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
 # Shopping Price Tracker (web, preliminary)
 
-Version 1.0.4 · single-file HTML app (`shopping_price_checker.html`), no libraries, no server.
+Version 1.0.5 · single-file HTML app (`shopping_price_checker.html`), no libraries, no server.
 
 Open `shopping_price_checker.html` (`index.html` just redirects to it) in Chrome or Edge, on desktop or Android, for the full feature set. Once GitHub Pages is on, the app is at `https://wanderingcloudclaudeai.github.io/shopping-price-tracker-web-preliminary/` and can be installed from the browser menu.
 
 **Baselines (brief 1.0):** earlier releases the owner approved are kept unchanged, each in its own folder with its own browser storage, so they never mix with the current version's data:
+- v1.0.4: `v1.0.4/` → `…/shopping-price-tracker-web-preliminary/v1.0.4/shopping_price_checker.html`
 - v1.0.3: `v1.0.3/` → `…/shopping-price-tracker-web-preliminary/v1.0.3/shopping_price_checker.html`
 - v1.0.2: `v1.0.2/` → `…/shopping-price-tracker-web-preliminary/v1.0.2/shopping_price_checker.html`
 
@@ -14,17 +15,17 @@ To move data between versions, use ZIP export and import.
 ## Screens
 | Menu | What it does | Brief |
 |---|---|---|
-| ➕ Add | One price: 6 photo slots (product, nutrition, ingredients, additional, barcode, store barcode) each switchable between Base64 and a JPEG file, live barcode scan, store address and country, Google Maps link → lat/long, date and 24 h time, bundle deals, price in another currency, New / Clear / Duplicate, alerts | 1.2, 1.3, 2.6, 2.7, 3.8, 3.9, 3.17–3.20, 3.22, 3.23, 3.26 |
-| 🧾 Receipt | Many items from one shop at once, with a receipt photo | 3.10 |
+| ➕ Add | One price: 6 photo slots (product, nutrition, ingredients, additional, barcode, store barcode), each with 📷 camera and 🖼 gallery/files buttons and switchable between Base64 and a JPEG file, live barcode scan, store address and country, Google Maps link → lat/long, date and 24 h time, bundle deals, price in another currency, New / Clear / Duplicate, alerts | 1.2, 1.3, 2.6, 2.7, 3.8, 3.9, 3.17–3.20, 3.22, 3.23, 3.26 |
+| 🧾 Receipt | Many items from one shop at once, with a receipt photo (camera or gallery) | 3.10, 3.31 |
 | 📋 Records | Search; View (all fields and photos), Edit (with Cancel), Duplicate, Delete; tick boxes with select all/none and "Save photos of ticked" to a folder; fill in blanks, bulk fill-in, alerts filter | 1.4, 2.13, 2.14, 3.17, 3.30 |
-| 📈 History | Graph (date range / last N points) with sale and bundle prices in orange and a dashed regular-price line, target line, period comparisons, sale tracking | 2.1, 2.2, 2.4, 2.6, 2.10, 3.24 |
-| 🏪 Compare | One product across stores, optionally converted to your home currency | 2.3, 3.25 |
+| 📈 History | Graph (date range / last N points) with sale and bundle prices in orange and a dashed regular-price line, target line, period comparisons, sale tracking; "Include similar products" (synonyms / matching names, any barcode) | 2.1, 2.2, 2.4, 2.6, 2.10, 2.15, 3.24 |
+| 🏪 Compare | One product across stores, optionally converted to your home currency, optionally with similar products | 2.3, 2.15, 3.25 |
 | 📝 List | Shopping list with the cheapest store per item, store totals, and the cheapest store in each country | 2.5, 2.12 |
 | 💵 Spending | Spend by week/month/year, split by store, category or country | 2.8 |
 | 🧺 Basket | Your own basket price index | 2.9 |
 | 📍 Stores | Add a store on its own (name, city/town, country, shipping and receipt addresses, Google Maps link or geotag); edit, map, rename, delete | 2.11, 3.11 |
-| 💾 Data | Linked data file, CSV/XML, ZIP export/import/merge, cloud backup and restore, snapshots, undo | 3.1–3.6, 3.13, 3.14 |
-| ⚙️ Settings | Email → user ID, default country (detect from location), home currency, currency checklist (TTD ticked by default), live rates, generate/load `currency_converter.csv`, alert %, cloud IDs, install | 1.3, 3.3, 3.12, 3.25–3.28 |
+| 💾 Data | Linked data file, CSV/XML, ZIP export/import/merge, cloud backup and restore, daily snapshots, multi-step undo | 3.1–3.6, 3.13, 3.14, 11.1 |
+| ⚙️ Settings | Email → user ID, default country (detect from location), home currency, currency checklist (TTD ticked by default), live rates, generate/load `currency_converter.csv`, alert %, undo levels and snapshots kept (default 10, max 999), synonym groups, cloud IDs, install | 1.3, 2.15, 3.3, 3.12, 3.25–3.28, 3.32 |
 
 ## Rules used
 - **Bundles**: sale price = bundle price ÷ bundle quantity. If you give only a discount (`5` = 5.00 off the bundle, `10%` = 10% off), the bundle price is worked out as price × quantity minus the discount.
@@ -34,6 +35,9 @@ To move data between versions, use ZIP export and import.
 - **Cost per unit** (record field) = (sale price if given, otherwise price) ÷ quantity. For example, 21.99 ÷ 400 = 0.054975.
 - **Standard cost** (graphs and comparisons): grams, kilograms, ounces and pounds → per 100 g; millilitres, litres and fluid ounces → per 100 ml; any other unit stays per unit as entered.
 - **Grouping**: by product name + unit type, so sheets and rolls are never mixed, but 500 g and 1 kg are.
+- **Similar products** (2.15): with "Include similar products" ticked, History and Compare also take records whose name is in the same synonym group (Settings → Similar products, one group per line, comma separated) or where one name contains the other from a word start (≥ 3 letters, e.g. "Paper Towel" / "Paper Towels 6 pack"; "tea" does not match "steak"). Same unit type only.
+- **Undo** (3.32): up to the "Undo levels" set in Settings (default 10, 1–999), for this session; each level holds a copy of the records in memory. Daily snapshots kept: default 10, 1–999.
+- **Android data file** (11.1): Android's picker matches files by MIME type and often labels `.csv` files as `text/comma-separated-values` or `application/octet-stream`, so a `text/csv` filter greyed them out. It was not a permission problem. On Android the picker now opens without a filter and the name is checked afterwards. The app then asks for edit permission; if it is refused, the data is loaded without linking. "Load CSV/XML…" always works.
 - **Alerts**: compared with the same product's average over the previous 90 days; the threshold is set in Settings (default 10%).
 - **User ID** = SHA-256 of (device UUID + ":" + email in lower case), with the first 128 bits written as a UUID.
 - **Live data file**: in Chrome or Edge you can create or open a `.csv` or `.xml` file. Every save writes to it, and it is reloaded when the app opens. Lists, targets, basket, store details and receipt photos are kept in the browser and in ZIP exports (`meta.json`).
@@ -83,7 +87,7 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 - `shopping_price_checker.html`: the app
 - `index.html`: redirects to the app
 - `manifest.webmanifest`, `sw.js`, `icon.svg`: install and offline support
-- `v1.0.3/`, `v1.0.2/`: baselines (own storage, own offline cache)
+- `v1.0.4/`, `v1.0.3/`, `v1.0.2/`: baselines (own storage, own offline cache)
 - `CHECKSUMS.sha256`, `tools/checksums.js`: file checksums
 - `releases/`: versioned copies, `shopping_price_checker_vX.Y.Z_YYYY-MM-DDTHHMMSSZ.html`
 - `docs/`: build notes with the full code, and the proposals for the brief
@@ -93,4 +97,4 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 ## Copyright
 Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic)
 
-<!-- FILE END: 2026-12-16T17:21:27Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
+<!-- FILE END: 2026-12-19T21:26:43Z · Copyright © 2026 Naresh Seegobin · www.nareshseegobin.com · All rights reserved · Developed with AI assistance from Claude (Anthropic) -->
